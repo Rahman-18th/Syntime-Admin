@@ -1,34 +1,17 @@
-import {
-  Search,
-  Shield,
-  UserRoundCog,
-  X,
-} from "lucide-react";
+import { Search, Shield, UserRoundCog, X } from "lucide-react";
 
-import {
-  useMemo,
-  useState,
-} from "react";
+import { useMemo, useState } from "react";
 
-import type {
-  RbacUser,
-  Role,
-} from "../types/rbac.types";
+import type { RbacUser, Role } from "../types/rbac.types";
 
 interface Props {
   users: RbacUser[];
   roles: Role[];
   isMutating: boolean;
 
-  onAssignRole: (
-    userId: string,
-    roleId: string
-  ) => Promise<void>;
+  onAssignRole: (userId: string, roleId: string) => Promise<void>;
 
-  onRemoveRole: (
-    userId: string,
-    roleId: string
-  ) => Promise<void>;
+  onRemoveRole: (userId: string, roleId: string) => Promise<void>;
 }
 
 export default function UserRolePanel({
@@ -38,93 +21,52 @@ export default function UserRolePanel({
   onAssignRole,
   onRemoveRole,
 }: Props) {
-  const [search, setSearch] =
-    useState("");
+  const [search, setSearch] = useState("");
 
-  const adminRole =
-    roles.find(
-      (role) =>
-        role.name === "admin"
-    ) ?? null;
+  const adminRole = roles.find((role) => role.name === "admin") ?? null;
 
-  const activeAdminCount =
-    useMemo(() => {
-      if (!adminRole) {
-        return 0;
-      }
+  const activeAdminCount = useMemo(() => {
+    if (!adminRole) {
+      return 0;
+    }
 
-      return users.filter(
-        (user) =>
-          user.isActive &&
-          user.roles.some(
-            (item) =>
-              item.roleId ===
-              adminRole.id
-          )
-      ).length;
-    }, [
-      users,
-      adminRole,
-    ]);
+    return users.filter(
+      (user) => user.isActive && user.roles.some((item) => item.roleId === adminRole.id)
+    ).length;
+  }, [users, adminRole]);
 
-  const filteredUsers =
-    useMemo(() => {
-      const query =
-        search
-          .trim()
-          .toLowerCase();
+  const filteredUsers = useMemo(() => {
+    const query = search.trim().toLowerCase();
 
-      if (!query) {
-        return users;
-      }
+    if (!query) {
+      return users;
+    }
 
-      return users.filter(
-        (user) => {
-          const employeeName =
-            user.employee
-              ? [
-                  user.employee
-                    .firstName,
-                  user.employee
-                    .lastName,
-                ]
-                  .filter(Boolean)
-                  .join(" ")
-                  .toLowerCase()
-              : "";
+    return users.filter((user) => {
+      const employeeName = user.employee
+        ? [user.employee.firstName, user.employee.lastName]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase()
+        : "";
 
-          return (
-            user.email
-              .toLowerCase()
-              .includes(query) ||
-            employeeName.includes(
-              query
-            ) ||
-            user.employee
-              ?.employeeNumber
-              .toLowerCase()
-              .includes(query)
-          );
-        }
+      return (
+        user.email.toLowerCase().includes(query) ||
+        employeeName.includes(query) ||
+        user.employee?.employeeNumber.toLowerCase().includes(query)
       );
-    }, [users, search]);
+    });
+  }, [users, search]);
 
   return (
     <section className="panel-card">
       <div className="panel-heading">
         <div>
-          <p className="page-eyebrow">
-            Users
-          </p>
+          <p className="page-eyebrow">Users</p>
 
-          <h2>
-            User Role Assignment
-          </h2>
+          <h2>User Role Assignment</h2>
 
-          <p>
-            Assign application roles
-            to existing user accounts.
-          </p>
+          <p>Assign application roles to existing user accounts.</p>
         </div>
 
         <UserRoundCog size={20} />
@@ -135,11 +77,7 @@ export default function UserRolePanel({
 
         <input
           value={search}
-          onChange={(event) =>
-            setSearch(
-              event.target.value
-            )
-          }
+          onChange={(event) => setSearch(event.target.value)}
           placeholder="Search user, employee, or email..."
         />
       </div>
@@ -157,210 +95,110 @@ export default function UserRolePanel({
           </thead>
 
           <tbody>
-            {filteredUsers.map(
-              (user) => {
-                const assignedRoleIds =
-                  new Set(
-                    user.roles.map(
-                      (item) =>
-                        item.roleId
-                    )
-                  );
+            {filteredUsers.map((user) => {
+              const assignedRoleIds = new Set(user.roles.map((item) => item.roleId));
 
-                const availableRoles =
-                  roles.filter(
-                    (role) =>
-                      !assignedRoleIds.has(
-                        role.id
-                      )
-                  );
+              const availableRoles = roles.filter(
+                (role) => !assignedRoleIds.has(role.id)
+              );
 
-                const employeeName =
-                  user.employee
-                    ? [
-                        user
-                          .employee
-                          .firstName,
-                        user
-                          .employee
-                          .lastName,
-                      ]
-                        .filter(Boolean)
-                        .join(" ")
-                    : "System account";
+              const employeeName = user.employee
+                ? [user.employee.firstName, user.employee.lastName]
+                    .filter(Boolean)
+                    .join(" ")
+                : "System account";
 
-                return (
-                  <tr key={user.id}>
-                    <td>
-                      <div className="employee-copy">
-                        <strong>
-                          {user.email}
-                        </strong>
+              return (
+                <tr key={user.id}>
+                  <td>
+                    <div className="employee-copy">
+                      <strong>{user.email}</strong>
 
-                        <small>
-                          User #{user.id}
-                        </small>
-                      </div>
-                    </td>
+                      <small>User #{user.id}</small>
+                    </div>
+                  </td>
 
-                    <td>
-                      <div className="employee-copy">
-                        <strong>
-                          {
-                            employeeName
-                          }
-                        </strong>
+                  <td>
+                    <div className="employee-copy">
+                      <strong>{employeeName}</strong>
 
-                        {user.employee && (
-                          <small>
-                            {
-                              user
-                                .employee
-                                .employeeNumber
-                            }
-                          </small>
-                        )}
-                      </div>
-                    </td>
+                      {user.employee && <small>{user.employee.employeeNumber}</small>}
+                    </div>
+                  </td>
 
-                    <td>
-                      <span
-                        className={
-                          user.isActive
-                            ? "status-badge active"
-                            : "status-badge inactive"
+                  <td>
+                    <span
+                      className={
+                        user.isActive ? "status-badge active" : "status-badge inactive"
+                      }
+                    >
+                      {user.isActive ? "Active" : "Inactive"}
+                    </span>
+                  </td>
+
+                  <td>
+                    <div className="rbac-role-badges">
+                      {user.roles.length === 0 ? (
+                        <span className="muted-text">No role</span>
+                      ) : (
+                        user.roles.map((item) => {
+                          const isLastActiveAdmin =
+                            user.isActive &&
+                            item.role.name === "admin" &&
+                            activeAdminCount <= 1;
+
+                          return (
+                            <span key={item.roleId} className="rbac-role-badge">
+                              <Shield size={12} />
+
+                              {item.role.name}
+
+                              <button
+                                type="button"
+                                title={
+                                  isLastActiveAdmin
+                                    ? "Cannot remove the admin role from the last active administrator."
+                                    : `Remove ${item.role.name}`
+                                }
+                                disabled={isMutating || isLastActiveAdmin}
+                                onClick={() => void onRemoveRole(user.id, item.roleId)}
+                              >
+                                <X size={12} />
+                              </button>
+                            </span>
+                          );
+                        })
+                      )}
+                    </div>
+                  </td>
+
+                  <td>
+                    <select
+                      className="attendance-filter"
+                      disabled={isMutating || availableRoles.length === 0}
+                      value=""
+                      onChange={(event) => {
+                        const roleId = event.target.value;
+
+                        if (roleId) {
+                          void onAssignRole(user.id, roleId);
                         }
-                      >
-                        {user.isActive
-                          ? "Active"
-                          : "Inactive"}
-                      </span>
-                    </td>
+                      }}
+                    >
+                      <option value="">
+                        {availableRoles.length === 0 ? "All assigned" : "Assign role"}
+                      </option>
 
-                    <td>
-                      <div className="rbac-role-badges">
-                        {user.roles.length ===
-                        0 ? (
-                          <span className="muted-text">
-                            No role
-                          </span>
-                        ) : (
-                          user.roles.map(
-                            (item) => {
-                              const isLastActiveAdmin =
-                                user.isActive &&
-                                item.role.name ===
-                                  "admin" &&
-                                activeAdminCount <=
-                                  1;
-
-                              return (
-                                <span
-                                  key={
-                                    item.roleId
-                                  }
-                                  className="rbac-role-badge"
-                                >
-                                  <Shield
-                                    size={
-                                      12
-                                    }
-                                  />
-
-                                  {
-                                    item
-                                      .role
-                                      .name
-                                  }
-
-                                  <button
-                                    type="button"
-                                    title={
-                                      isLastActiveAdmin
-                                        ? "Cannot remove the admin role from the last active administrator."
-                                        : `Remove ${item.role.name}`
-                                    }
-                                    disabled={
-                                      isMutating ||
-                                      isLastActiveAdmin
-                                    }
-                                    onClick={() =>
-                                      void onRemoveRole(
-                                        user.id,
-                                        item.roleId
-                                      )
-                                    }
-                                  >
-                                    <X
-                                      size={
-                                        12
-                                      }
-                                    />
-                                  </button>
-                                </span>
-                              );
-                            }
-                          )
-                        )}
-                      </div>
-                    </td>
-
-                    <td>
-                      <select
-                        className="attendance-filter"
-                        disabled={
-                          isMutating ||
-                          availableRoles.length ===
-                            0
-                        }
-                        value=""
-                        onChange={(
-                          event
-                        ) => {
-                          const roleId =
-                            event
-                              .target
-                              .value;
-
-                          if (
-                            roleId
-                          ) {
-                            void onAssignRole(
-                              user.id,
-                              roleId
-                            );
-                          }
-                        }}
-                      >
-                        <option value="">
-                          {availableRoles.length ===
-                          0
-                            ? "All assigned"
-                            : "Assign role"}
+                      {availableRoles.map((role) => (
+                        <option key={role.id} value={role.id}>
+                          {role.name}
                         </option>
-
-                        {availableRoles.map(
-                          (role) => (
-                            <option
-                              key={
-                                role.id
-                              }
-                              value={
-                                role.id
-                              }
-                            >
-                              {
-                                role.name
-                              }
-                            </option>
-                          )
-                        )}
-                      </select>
-                    </td>
-                  </tr>
-                );
-              }
-            )}
+                      ))}
+                    </select>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

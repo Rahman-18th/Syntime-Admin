@@ -1,7 +1,9 @@
 export type ScheduleStatus =
-  | 'scheduled'
-  | 'off'
-  | 'holiday';
+  | "scheduled"
+  | "off"
+  | "holiday"
+  | "leave"
+  | "permission";
 
 export interface ScheduleEmployee {
   id: string;
@@ -58,14 +60,65 @@ export interface SchedulePayload {
   status?: ScheduleStatus;
 }
 
+export interface BulkSchedulePayload {
+  employeeIds: string[];
+  shiftId: string;
+  officeId: string;
+  startDate: string;
+  endDate: string;
+  weekdays: number[];
+  status?: ScheduleStatus;
+}
+
+export interface ScheduleSummary {
+  totalRecords: number;
+  scheduled: number;
+  off: number;
+  holiday: number;
+}
+
+export interface SchedulePaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+  summary: ScheduleSummary;
+}
+
+export interface ScheduleQueryParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: ScheduleStatus;
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface SchedulePaginatedResult {
+  data: Schedule[];
+  meta: SchedulePaginationMeta;
+}
+
 export interface ScheduleListResponse {
   success: boolean;
   message: string;
   data: Schedule[];
+  meta?: SchedulePaginationMeta;
 }
 
 export interface ScheduleResponse {
   success: boolean;
   message: string;
   data: Schedule;
+}
+
+export interface BulkScheduleResponse {
+  success: boolean;
+  message: string;
+  data: {
+    createdCount: number;
+    skippedCount: number;
+  };
 }

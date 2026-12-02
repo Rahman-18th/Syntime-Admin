@@ -1,20 +1,16 @@
-import {
-  Check,
-  ExternalLink,
-  FileText,
-  UserRound,
-  X,
-  XCircle,
-} from 'lucide-react';
+import { Check, ExternalLink, FileText, UserRound, X, XCircle } from "lucide-react";
 
-import {
-  useState,
-} from 'react';
+import { useState } from "react";
 
-import type {
-  EmployeeRequest,
-  ReviewRequestPayload,
-} from '../types/request.types';
+import { fetchRequestAttachmentBlob } from "../api/request.api";
+import Modal from "../../../components/common/Modal";
+import { useToast } from "../../../components/toast/useToast";
+
+import { getErrorMessage } from "../../../utils/errors";
+
+import { useAuth } from "../../auth/context/useAuth";
+
+import type { EmployeeRequest, ReviewRequestPayload } from "../types/request.types";
 
 interface RequestDetailModalProps {
   request: EmployeeRequest;
@@ -22,9 +18,7 @@ interface RequestDetailModalProps {
 
   onClose: () => void;
 
-  onReview: (
-    payload: ReviewRequestPayload,
-  ) => Promise<void>;
+  onReview: (payload: ReviewRequestPayload) => Promise<void>;
 }
 
 export default function RequestDetailModal({
@@ -33,66 +27,82 @@ export default function RequestDetailModal({
   onClose,
   onReview,
 }: RequestDetailModalProps) {
-  const [reviewNote, setReviewNote] =
-    useState(
-      request.reviewNote ?? '',
-    );
+  const { showToast } = useToast();
+  const { hasPermission } = useAuth();
+  const canReview = hasPermission("requests.review");
 
-  const pending =
-    request.status === 'pending';
+  const [reviewNote, setReviewNote] = useState(request.reviewNote ?? "");
 
-  const fullName = [
-    request.employee.firstName,
-    request.employee.lastName,
-  ]
+  const [openingAttachmentId, setOpeningAttachmentId] = useState<string | null>(null);
+
+  const pending = request.status === "pending" && canReview;
+
+  const fullName = [request.employee.firstName, request.employee.lastName]
     .filter(Boolean)
-    .join(' ');
+    .join(" ");
 
   async function handleApprove() {
     await onReview({
-      status: 'approved',
+      status: "approved",
       ...(reviewNote.trim() && {
-        reviewNote:
-          reviewNote.trim(),
+        reviewNote: reviewNote.trim(),
       }),
     });
   }
 
   async function handleReject() {
     await onReview({
-      status: 'rejected',
+      status: "rejected",
       ...(reviewNote.trim() && {
-        reviewNote:
-          reviewNote.trim(),
+        reviewNote: reviewNote.trim(),
       }),
     });
   }
 
+  async function handleOpenAttachment(attachmentId: string, fileName: string) {
+    setOpeningAttachmentId(attachmentId);
+    try {
+      const blob = await fetchRequestAttachmentBlob(request.id, attachmentId);
+      const blobUrl = URL.createObjectURL(blob);
+      const newWindow = window.open(blobUrl, "_blank", "noopener,noreferrer");
+
+      if (!newWindow) {
+        const link = document.createElement("a");
+        link.href = blobUrl;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }
+
+      window.setTimeout(() => {
+        URL.revokeObjectURL(blobUrl);
+      }, 60_000);
+    } catch (error) {
+      showToast({
+        type: "error",
+        title: "Failed to open attachment",
+        message: getErrorMessage(error, "Unable to download or preview attachment."),
+      });
+    } finally {
+      setOpeningAttachmentId(null);
+    }
+  }
+
   return (
-    <div
-      className="modal-backdrop"
-      onMouseDown={onClose}
+    <Modal
+      open
+      onClose={onClose}
+      className="request-detail-modal"
+      ariaLabel="Request Details"
     >
-      <div
-        className="modal-card request-detail-modal"
-        onMouseDown={(event) =>
-          event.stopPropagation()
-        }
-      >
-        <div className="modal-header">
+      <div className="modal-header">
           <div>
-            <p className="page-eyebrow">
-              Employee Request
-            </p>
+            <p className="page-eyebrow">Employee Request</p>
 
-            <h2>
-              Request Details
-            </h2>
+            <h2>Request Details</h2>
 
-            <p>
-              Review employee request
-              information and supporting files.
-            </p>
+            <p>Review employee request information and supporting files.</p>
           </div>
 
           <button
@@ -110,20 +120,14 @@ export default function RequestDetailModal({
             icon={<UserRound size={18} />}
             label="Employee"
             value={fullName}
-            secondary={
-              request.employee.employeeNumber
-            }
+            secondary={request.employee.employeeNumber}
           />
 
           <DetailCard
             icon={<FileText size={18} />}
             label="Request Type"
-            value={formatRequestType(
-              request.type,
-            )}
-            secondary={
-              `#${request.id}`
-            }
+            value={formatRequestType(request.type)}
+            secondary={`#${request.id}`}
           />
 
           <div className="request-detail-card">
@@ -131,138 +135,87 @@ export default function RequestDetailModal({
               <span>Status</span>
 
               <strong>
-                <RequestStatusBadge
-                  status={
-                    request.status
-                  }
-                />
+                <RequestStatusBadge status={request.status} />
               </strong>
 
               <small>
                 {request.reviewedAt
-                  ? formatDateTime(
-                      request.reviewedAt,
-                    )
-                  : 'Awaiting review'}
+                  ? formatDateTime(request.reviewedAt)
+                  : "Awaiting review"}
               </small>
             </div>
           </div>
         </div>
 
         <section className="request-detail-section">
-          <h3>
-            Request Information
-          </h3>
+          <h3>Request Information</h3>
 
           <div className="attendance-info-grid">
-            <InfoItem
-              label="Start Date"
-              value={formatDate(
-                request.startDate,
-              )}
-            />
+            <InfoItem label="Start Date" value={formatDate(request.startDate)} />
 
-            <InfoItem
-              label="End Date"
-              value={formatDate(
-                request.endDate,
-              )}
-            />
+            <InfoItem label="End Date" value={formatDate(request.endDate)} />
 
             <InfoItem
               label="Submitted At"
-              value={formatDateTime(
-                request.submittedAt,
-              )}
+              value={formatDateTime(request.submittedAt)}
             />
 
-            <InfoItem
-              label="Reviewer"
-              value={
-                request.reviewer?.email ??
-                '-'
-              }
-            />
+            <InfoItem label="Reviewer" value={request.reviewer?.email ?? "-"} />
           </div>
         </section>
 
         <section className="request-detail-section">
-          <h3>
-            Reason
-          </h3>
+          <h3>Reason</h3>
 
-          <div className="request-reason-box">
-            {request.reason}
-          </div>
+          <div className="request-reason-box">{request.reason}</div>
         </section>
 
         <section className="request-detail-section">
-          <h3>
-            Attachments
-          </h3>
+          <h3>Attachments</h3>
 
           {request.attachments.length === 0 ? (
-            <div className="request-empty-attachment">
-              No attachments submitted.
-            </div>
+            <div className="request-empty-attachment">No attachments submitted.</div>
           ) : (
             <div className="request-attachment-list">
-              {request.attachments.map(
-                (attachment) => (
-                  <a
-                    key={attachment.id}
-                    className="request-attachment-item"
-                    href={buildAttachmentUrl(
-                      attachment.fileUrl,
-                    )}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <FileText size={17} />
+              {request.attachments.map((attachment) => (
+                <button
+                  key={attachment.id}
+                  type="button"
+                  className="request-attachment-item"
+                  style={{ width: "100%", textAlign: "left", cursor: "pointer" }}
+                  disabled={openingAttachmentId === attachment.id}
+                  onClick={() =>
+                    void handleOpenAttachment(attachment.id, attachment.fileName)
+                  }
+                >
+                  <FileText size={17} />
 
-                    <div>
-                      <strong>
-                        {
-                          attachment.fileName
-                        }
-                      </strong>
+                  <div>
+                    <strong>{attachment.fileName}</strong>
 
-                      <span>
-                        {formatFileSize(
-                          attachment.fileSize,
-                        )}
-                      </span>
-                    </div>
+                    <span>
+                      {openingAttachmentId === attachment.id
+                        ? "Opening..."
+                        : formatFileSize(attachment.fileSize)}
+                    </span>
+                  </div>
 
-                    <ExternalLink
-                      size={15}
-                    />
-                  </a>
-                ),
-              )}
+                  <ExternalLink size={15} />
+                </button>
+              ))}
             </div>
           )}
         </section>
 
         <section className="request-detail-section">
-          <h3>
-            Review Note
-          </h3>
+          <h3>Review Note</h3>
 
           <textarea
             className="request-review-note"
             rows={4}
             value={reviewNote}
-            onChange={(event) =>
-              setReviewNote(
-                event.target.value,
-              )
-            }
-            placeholder={
-              pending
-                ? 'Add optional review note...'
-                : 'No review note'
-            }
+            onChange={(event) => setReviewNote(event.target.value)}
+            placeholder={pending ? "Add optional review note..." : "No review note"}
             disabled={!pending}
           />
         </section>
@@ -282,9 +235,7 @@ export default function RequestDetailModal({
               <button
                 type="button"
                 className="request-reject-button"
-                onClick={
-                  handleReject
-                }
+                onClick={handleReject}
                 disabled={isSubmitting}
               >
                 <XCircle size={16} />
@@ -294,22 +245,17 @@ export default function RequestDetailModal({
               <button
                 type="button"
                 className="primary-button button-with-icon"
-                onClick={
-                  handleApprove
-                }
+                onClick={handleApprove}
                 disabled={isSubmitting}
               >
                 <Check size={16} />
 
-                {isSubmitting
-                  ? 'Saving...'
-                  : 'Approve'}
+                {isSubmitting ? "Saving..." : "Approve"}
               </button>
             </>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -326,9 +272,7 @@ function DetailCard({
 }) {
   return (
     <div className="request-detail-card">
-      <div className="attendance-detail-icon">
-        {icon}
-      </div>
+      <div className="attendance-detail-icon">{icon}</div>
 
       <div>
         <span>{label}</span>
@@ -339,13 +283,7 @@ function DetailCard({
   );
 }
 
-function InfoItem({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function InfoItem({ label, value }: { label: string; value: string }) {
   return (
     <div className="attendance-info-item">
       <span>{label}</span>
@@ -354,79 +292,48 @@ function InfoItem({
   );
 }
 
-function RequestStatusBadge({
-  status,
-}: {
-  status: string;
-}) {
+function RequestStatusBadge({ status }: { status: string }) {
   const className =
-    status === 'approved'
-      ? 'request-status-approved'
-      : status === 'rejected'
-        ? 'request-status-rejected'
-        : 'request-status-pending';
+    status === "approved"
+      ? "request-status-approved"
+      : status === "rejected"
+        ? "request-status-rejected"
+        : "request-status-pending";
 
-  return (
-    <span
-      className={`status-badge ${className}`}
-    >
-      {status}
-    </span>
-  );
+  return <span className={`status-badge ${className}`}>{status}</span>;
 }
 
-function formatRequestType(
-  value: string,
-) {
-  return value
-    .replaceAll('_', ' ')
-    .replace(/\b\w/g, (letter) =>
-      letter.toUpperCase(),
-    );
+function formatRequestType(value: string) {
+  return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function formatDate(
-  value: string,
-) {
-  return new Intl.DateTimeFormat(
-    'en-ID',
-    {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    },
-  ).format(new Date(value));
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("en-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(value));
 }
 
-function formatDateTime(
-  value: string,
-) {
-  return new Intl.DateTimeFormat(
-    'en-ID',
-    {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    },
-  ).format(new Date(value));
+function formatDateTime(value: string) {
+  return new Intl.DateTimeFormat("en-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(value));
 }
 
-function formatFileSize(
-  value: string | null,
-) {
+function formatFileSize(value: string | null) {
   if (!value) {
-    return 'Unknown size';
+    return "Unknown size";
   }
 
-  const bytes =
-    Number(value);
+  const bytes = Number(value);
 
-  if (
-    Number.isNaN(bytes)
-  ) {
-    return 'Unknown size';
+  if (Number.isNaN(bytes)) {
+    return "Unknown size";
   }
 
   if (bytes < 1024) {
@@ -434,26 +341,8 @@ function formatFileSize(
   }
 
   if (bytes < 1024 * 1024) {
-    return `${(
-      bytes / 1024
-    ).toFixed(1)} KB`;
+    return `${(bytes / 1024).toFixed(1)} KB`;
   }
 
-  return `${(
-    bytes /
-    (1024 * 1024)
-  ).toFixed(1)} MB`;
-}
-
-function buildAttachmentUrl(
-  value: string,
-) {
-  if (
-    value.startsWith('http://') ||
-    value.startsWith('https://')
-  ) {
-    return value;
-  }
-
-  return `http://localhost:5000${value}`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }

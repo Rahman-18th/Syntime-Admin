@@ -1,141 +1,94 @@
-import {
-  useCallback,
-  useEffect,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useState } from "react";
 
-import axios from 'axios';
+import axios from "axios";
 
 import {
   Banknote,
+  Download,
   FileCheck2,
   FileClock,
   Plus,
   RefreshCw,
   Search,
-} from 'lucide-react';
+} from "lucide-react";
 
-import {
-  getEmployees,
-} from '../../employees/api/employee.api';
+import PageHeader from "../../../components/common/PageHeader";
+import StatCard from "../../../components/common/StatCard";
+import { downloadCsv } from "../../../utils/csv";
 
-import type {
-  Employee,
-} from '../../employees/types/employee.types';
+import { getEmployees } from "../../employees/api/employee.api";
 
-import {
-  createPayslip,
-  getPayslipsPaginated,
-  updatePayslip,
-} from '../api/payslip.api';
+import type { Employee } from "../../employees/types/employee.types";
 
-import PayslipDetailModal
-  from '../components/PayslipDetailModal';
+import { createPayslip, getPayslipsPaginated, updatePayslip } from "../api/payslip.api";
 
-import PayslipFormModal
-  from '../components/PayslipFormModal';
+import PayslipDetailModal from "../components/PayslipDetailModal";
 
-import PayslipTable
-  from '../components/PayslipTable';
+import PayslipFormModal from "../components/PayslipFormModal";
+
+import PayslipTable from "../components/PayslipTable";
 
 import type {
   CreatePayslipPayload,
   Payslip,
   PayslipPaginationMeta,
   UpdatePayslipPayload,
-} from '../types/payslip.types';
+} from "../types/payslip.types";
 
-import {
-  useToast,
-} from '../../../components/toast/useToast';
+import { useToast } from "../../../components/toast/useToast";
+import { useAuth } from "../../auth/context/useAuth";
 
-type StatusFilter =
-  | 'all'
-  | 'draft'
-  | 'published';
+type StatusFilter = "all" | "draft" | "published";
 
 export default function PayslipPage() {
-  const { showToast } =
-    useToast();
+  const { showToast } = useToast();
+  const { hasPermission } = useAuth();
+  const canCreatePayslip = hasPermission("payslips.create");
 
-  const [items, setItems] =
-    useState<Payslip[]>([]);
+  const [items, setItems] = useState<Payslip[]>([]);
 
-  const [employees, setEmployees] =
-    useState<Employee[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
 
-  const [search, setSearch] =
-    useState('');
+  const [search, setSearch] = useState("");
 
-  const [appliedSearch, setAppliedSearch] =
-    useState('');
+  const [appliedSearch, setAppliedSearch] = useState("");
 
-  const [page, setPage] =
-    useState(1);
+  const [page, setPage] = useState(1);
 
-  const [limit, setLimit] =
-    useState(10);
+  const [limit, setLimit] = useState(10);
 
-  const [pagination, setPagination] =
-    useState<PayslipPaginationMeta>({
-      page: 1,
-      limit: 10,
-      total: 0,
-      totalPages: 0,
-      hasNextPage: false,
-      hasPreviousPage: false,
-      summary: {
-        totalRecords: 0,
-        published: 0,
-        draft: 0,
-        totalTakeHomePay: 0,
-      },
-    });
+  const [pagination, setPagination] = useState<PayslipPaginationMeta>({
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 0,
+    hasNextPage: false,
+    hasPreviousPage: false,
+    summary: {
+      totalRecords: 0,
+      published: 0,
+      draft: 0,
+      totalTakeHomePay: 0,
+    },
+  });
 
-  const [
-    statusFilter,
-    setStatusFilter,
-  ] =
-    useState<StatusFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
-  const [
-    monthFilter,
-    setMonthFilter,
-  ] =
-    useState('all');
+  const [monthFilter, setMonthFilter] = useState("all");
 
-  const [
-    yearFilter,
-    setYearFilter,
-  ] =
-    useState('all');
+  const [yearFilter, setYearFilter] = useState("all");
 
-  const [isLoading, setIsLoading] =
-    useState(true);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const [
-    isSubmitting,
-    setIsSubmitting,
-  ] =
-    useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [error, setError] =
-    useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const [
-    selectedPayslip,
-    setSelectedPayslip,
-  ] =
-    useState<Payslip | null>(null);
+  const [selectedPayslip, setSelectedPayslip] = useState<Payslip | null>(null);
 
-  const [
-    detailPayslip,
-    setDetailPayslip,
-  ] =
-    useState<Payslip | null>(null);
+  const [detailPayslip, setDetailPayslip] = useState<Payslip | null>(null);
 
-  const [modalOpen, setModalOpen] =
-    useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
 
   const loadPayslips = useCallback(async () => {
     setIsLoading(true);
@@ -146,47 +99,35 @@ export default function PayslipPage() {
         page,
         limit,
         ...(appliedSearch && { search: appliedSearch }),
-        ...(statusFilter !== 'all' && { status: statusFilter }),
-        ...(monthFilter !== 'all' && { month: Number(monthFilter) }),
-        ...(yearFilter !== 'all' && { year: Number(yearFilter) }),
+        ...(statusFilter !== "all" && { status: statusFilter }),
+        ...(monthFilter !== "all" && { month: Number(monthFilter) }),
+        ...(yearFilter !== "all" && { year: Number(yearFilter) }),
       });
 
       setItems(result.data);
       setPagination(result.meta);
     } catch (error) {
-      setError(
-        getErrorMessage(
-          error,
-          'Failed to load payroll data.',
-        ),
-      );
+      setError(getErrorMessage(error, "Failed to load payroll data."));
     } finally {
       setIsLoading(false);
     }
-  }, [
-    page,
-    limit,
-    appliedSearch,
-    statusFilter,
-    monthFilter,
-    yearFilter,
-  ]);
+  }, [page, limit, appliedSearch, statusFilter, monthFilter, yearFilter]);
 
   const loadEmployees = useCallback(async () => {
+    if (!canCreatePayslip && !hasPermission("employees.view")) {
+      return;
+    }
     try {
       const employeeData = await getEmployees();
       setEmployees(employeeData);
     } catch (error) {
       showToast({
-        type: 'error',
-        title: 'Employee load failed',
-        message: getErrorMessage(
-          error,
-          'Failed to load employees.',
-        ),
+        type: "error",
+        title: "Employee load failed",
+        message: getErrorMessage(error, "Failed to load employees."),
       });
     }
-  }, [showToast]);
+  }, [canCreatePayslip, hasPermission, showToast]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -218,49 +159,31 @@ export default function PayslipPage() {
 
   const currentYear = new Date().getFullYear();
 
-  const years =
-    Array.from(
-      { length: 11 },
-      (_, index) => currentYear - 5 + index,
-    ).sort(
-      (a, b) => b - a,
-    );
+  const years = Array.from({ length: 11 }, (_, index) => currentYear - 5 + index).sort(
+    (a, b) => b - a
+  );
 
   function openCreate() {
     setSelectedPayslip(null);
     setModalOpen(true);
   }
 
-  function openEdit(
-    payslip: Payslip,
-  ) {
-    setSelectedPayslip(
-      payslip,
-    );
+  function openEdit(payslip: Payslip) {
+    setSelectedPayslip(payslip);
 
     setModalOpen(true);
   }
 
-  async function handleSubmit(
-    payload:
-      | CreatePayslipPayload
-      | UpdatePayslipPayload,
-  ) {
+  async function handleSubmit(payload: CreatePayslipPayload | UpdatePayslipPayload) {
     setIsSubmitting(true);
 
     try {
-      const isEditing =
-        Boolean(selectedPayslip);
+      const isEditing = Boolean(selectedPayslip);
 
       if (selectedPayslip) {
-        await updatePayslip(
-          selectedPayslip.id,
-          payload as UpdatePayslipPayload,
-        );
+        await updatePayslip(selectedPayslip.id, payload as UpdatePayslipPayload);
       } else {
-        await createPayslip(
-          payload as CreatePayslipPayload,
-        );
+        await createPayslip(payload as CreatePayslipPayload);
       }
 
       setModalOpen(false);
@@ -269,114 +192,119 @@ export default function PayslipPage() {
       await loadPayslips();
 
       showToast({
-        type: 'success',
-        title: isEditing
-          ? 'Payslip updated'
-          : 'Payslip created',
+        type: "success",
+        title: isEditing ? "Payslip updated" : "Payslip created",
         message: isEditing
-          ? 'Payslip information was updated successfully.'
-          : 'New payslip was created successfully.',
+          ? "Payslip information was updated successfully."
+          : "New payslip was created successfully.",
       });
     } catch (error) {
       showToast({
-        type: 'error',
-        title: 'Payslip save failed',
-        message: getErrorMessage(
-          error,
-          'Failed to save payslip.',
-        ),
+        type: "error",
+        title: "Payslip save failed",
+        message: getErrorMessage(error, "Failed to save payslip."),
       });
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  const {
-    totalRecords,
-    published,
-    draft,
-    totalTakeHomePay,
-  } = pagination.summary;
+  const { totalRecords, published, draft, totalTakeHomePay } = pagination.summary;
+
+  function handleExportCsv() {
+    downloadCsv(
+      `syntime-payslips.csv`,
+      [
+        "Employee ID",
+        "Employee Name",
+        "Period",
+        "Basic Salary",
+        "Total Income",
+        "Total Deduction",
+        "Take Home Pay",
+        "Status",
+      ],
+      items.map((item) => [
+        item.employee.employeeNumber,
+        [item.employee.firstName, item.employee.lastName]
+          .filter(Boolean)
+          .join(" "),
+        `${item.periodMonth}/${item.periodYear}`,
+        item.basicSalary,
+        item.totalIncome,
+        item.totalDeduction,
+        item.takeHomePay,
+        item.status,
+      ])
+    );
+  }
 
   return (
     <div className="page-stack">
-      <section className="page-heading">
-        <div>
-          <p className="page-eyebrow">
-            Payroll
-          </p>
+      <PageHeader
+        eyebrow="Payroll"
+        title="Payslips"
+        description="Manage employee payroll, deductions, and publication status."
+        actions={
+          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="secondary-button button-with-icon"
+              onClick={handleExportCsv}
+              disabled={items.length === 0}
+            >
+              <Download size={15} />
+              <span>Export CSV</span>
+            </button>
 
-          <h1>
-            Payslips
-          </h1>
+            {canCreatePayslip && (
+              <button
+                type="button"
+                className="primary-button button-with-icon"
+                onClick={openCreate}
+              >
+                <Plus size={17} />
+                <span>New Payslip</span>
+              </button>
+            )}
+          </div>
+        }
+      />
 
-          <p>
-            Manage employee payroll,
-            deductions, and publication
-            status.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className="primary-button button-with-icon"
-          onClick={openCreate}
-        >
-          <Plus size={17} />
-          New Payslip
-        </button>
-      </section>
-
-      <section className="attendance-stat-grid">
-        <PayrollStat
+      <section className="dashboard-bento-grid">
+        <StatCard
           label="Total Records"
           value={totalRecords}
-          icon={
-            <Banknote size={18} />
-          }
+          icon={<Banknote size={18} />}
+          tone="primary"
         />
 
-        <PayrollStat
+        <StatCard
           label="Published"
           value={published}
-          icon={
-            <FileCheck2 size={18} />
-          }
+          icon={<FileCheck2 size={18} />}
+          tone="success"
         />
 
-        <PayrollStat
+        <StatCard
           label="Draft"
           value={draft}
-          icon={
-            <FileClock size={18} />
-          }
+          icon={<FileClock size={18} />}
+          tone="neutral"
         />
 
-        <article className="mini-stat">
-          <div>
-            <span>
-              Total Take Home Pay
-            </span>
-
-            <strong className="payroll-total">
-              {formatCurrency(
-                totalTakeHomePay,
-              )}
-            </strong>
-          </div>
-        </article>
+        <StatCard
+          label="Total Take Home Pay"
+          value={formatCurrency(totalTakeHomePay)}
+          tone="primary"
+        />
       </section>
 
       {error && (
         <div className="error-banner">
           <span>{error}</span>
 
-          <button
-            type="button"
-            onClick={() =>
-              setError(null)
-            }
-          >
+          <button type="button" onClick={() => setError(null)}>
             ×
           </button>
         </div>
@@ -389,13 +317,9 @@ export default function PayslipPage() {
 
             <input
               value={search}
-              onChange={(event) =>
-                setSearch(
-                  event.target.value,
-                )
-              }
+              onChange={(event) => setSearch(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') {
+                if (event.key === "Enter") {
                   handleSearchSubmit();
                 }
               }}
@@ -417,20 +341,12 @@ export default function PayslipPage() {
             value={statusFilter}
             onChange={(event) => {
               setPage(1);
-              setStatusFilter(
-                event.target.value as StatusFilter,
-              );
+              setStatusFilter(event.target.value as StatusFilter);
             }}
           >
-            <option value="all">
-              All Status
-            </option>
-            <option value="draft">
-              Draft
-            </option>
-            <option value="published">
-              Published
-            </option>
+            <option value="all">All Status</option>
+            <option value="draft">Draft</option>
+            <option value="published">Published</option>
           </select>
 
           <select
@@ -441,32 +357,15 @@ export default function PayslipPage() {
               setMonthFilter(event.target.value);
             }}
           >
-            <option value="all">
-              All Months
-            </option>
+            <option value="all">All Months</option>
 
-            {Array.from(
-              { length: 12 },
-              (_, index) => (
-                <option
-                  key={index + 1}
-                  value={index + 1}
-                >
-                  {new Intl.DateTimeFormat(
-                    'en-ID',
-                    {
-                      month: 'long',
-                    },
-                  ).format(
-                    new Date(
-                      2026,
-                      index,
-                      1,
-                    ),
-                  )}
-                </option>
-              ),
-            )}
+            {Array.from({ length: 12 }, (_, index) => (
+              <option key={index + 1} value={index + 1}>
+                {new Intl.DateTimeFormat("en-ID", {
+                  month: "long",
+                }).format(new Date(2026, index, 1))}
+              </option>
+            ))}
           </select>
 
           <select
@@ -477,20 +376,13 @@ export default function PayslipPage() {
               setYearFilter(event.target.value);
             }}
           >
-            <option value="all">
-              All Years
-            </option>
+            <option value="all">All Years</option>
 
-            {years.map(
-              (year) => (
-                <option
-                  key={year}
-                  value={year}
-                >
-                  {year}
-                </option>
-              ),
-            )}
+            {years.map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
           </select>
 
           <button
@@ -499,15 +391,7 @@ export default function PayslipPage() {
             onClick={() => void loadPayslips()}
             disabled={isLoading}
           >
-            <RefreshCw
-              size={15}
-              className={
-                isLoading
-                  ? 'spin'
-                  : ''
-              }
-            />
-
+            <RefreshCw size={15} className={isLoading ? "spin" : ""} />
             Refresh
           </button>
         </div>
@@ -517,26 +401,16 @@ export default function PayslipPage() {
             <div className="loading-state">
               <div className="spinner" />
 
-              <p>
-                Loading payslips...
-              </p>
+              <p>Loading payslips...</p>
             </div>
           ) : (
-            <PayslipTable
-              items={items}
-              onView={
-                setDetailPayslip
-              }
-              onEdit={openEdit}
-            />
+            <PayslipTable items={items} onView={setDetailPayslip} onEdit={openEdit} />
           )}
         </div>
 
         <div className="pagination-bar">
           <div className="pagination-info">
-            <span>
-              Total {pagination.total} payslips
-            </span>
+            <span>Total {pagination.total} payslips</span>
 
             <span>
               Page {pagination.page} of {Math.max(pagination.totalPages, 1)}
@@ -580,11 +454,7 @@ export default function PayslipPage() {
 
       {modalOpen && (
         <PayslipFormModal
-          key={
-            selectedPayslip
-              ? `edit-${selectedPayslip.id}`
-              : 'create'
-          }
+          key={selectedPayslip ? `edit-${selectedPayslip.id}` : "create"}
           payslip={selectedPayslip}
           employees={employees}
           isSubmitting={isSubmitting}
@@ -601,66 +471,24 @@ export default function PayslipPage() {
       {detailPayslip && (
         <PayslipDetailModal
           payslip={detailPayslip}
-          onClose={() =>
-            setDetailPayslip(null)
-          }
+          onClose={() => setDetailPayslip(null)}
         />
       )}
     </div>
   );
 }
 
-function PayrollStat({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value: number;
-  icon?: React.ReactNode;
-}) {
-  return (
-    <article className="mini-stat">
-      <div>
-        <span>{label}</span>
-        <strong>{value}</strong>
-      </div>
-
-      {icon && (
-        <div className="mini-stat-icon">
-          {icon}
-        </div>
-      )}
-    </article>
-  );
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(value);
 }
 
-function formatCurrency(
-  value: number,
-) {
-  return new Intl.NumberFormat(
-    'id-ID',
-    {
-      style: 'currency',
-      currency: 'IDR',
-      maximumFractionDigits: 0,
-    },
-  ).format(value);
-}
-
-function getErrorMessage(
-  error: unknown,
-  fallback: string,
-) {
-  if (
-    axios.isAxiosError(error)
-  ) {
-    return (
-      error.response
-        ?.data
-        ?.message ??
-      fallback
-    );
+function getErrorMessage(error: unknown, fallback: string) {
+  if (axios.isAxiosError(error)) {
+    return error.response?.data?.message ?? fallback;
   }
 
   return fallback;

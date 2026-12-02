@@ -1,12 +1,6 @@
-export type RequestType =
-  | 'leave'
-  | 'permission'
-  | 'attendance_correction';
+export type RequestType = "leave" | "permission" | "attendance_correction";
 
-export type RequestStatus =
-  | 'pending'
-  | 'approved'
-  | 'rejected';
+export type RequestStatus = "pending" | "approved" | "rejected";
 
 export interface RequestEmployee {
   id: string;
@@ -109,6 +103,6 @@ export interface RequestResponse {
 }
 
 export interface ReviewRequestPayload {
-  status: 'approved' | 'rejected';
+  status: "approved" | "rejected";
   reviewNote?: string;
 }

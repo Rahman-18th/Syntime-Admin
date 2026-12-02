@@ -1,13 +1,6 @@
-import {
-  useState,
-} from 'react';
+import { useState } from "react";
 
-import {
-  Check,
-  Copy,
-  KeyRound,
-  X,
-} from 'lucide-react';
+import { Check, Copy, KeyRound, X } from "lucide-react";
 
 interface AccountCredentialModalProps {
   email: string;
@@ -22,13 +15,10 @@ export default function AccountCredentialModal({
   title,
   onClose,
 }: AccountCredentialModalProps) {
-  const [copied, setCopied] =
-    useState(false);
+  const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
-    await navigator.clipboard.writeText(
-      temporaryPassword,
-    );
+    await navigator.clipboard.writeText(temporaryPassword);
 
     setCopied(true);
 
@@ -38,35 +28,21 @@ export default function AccountCredentialModal({
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      onMouseDown={onClose}
-    >
+    <div className="modal-backdrop" onMouseDown={onClose}>
       <div
         className="modal-card credential-modal"
-        onMouseDown={(event) =>
-          event.stopPropagation()
-        }
+        onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="modal-header">
           <div>
-            <p className="page-eyebrow">
-              Login Account
-            </p>
+            <p className="page-eyebrow">Login Account</p>
 
             <h2>{title}</h2>
 
-            <p>
-              Save this temporary password
-              before closing this window.
-            </p>
+            <p>Save this temporary password before closing this window.</p>
           </div>
 
-          <button
-            type="button"
-            className="icon-button"
-            onClick={onClose}
-          >
+          <button type="button" className="icon-button" onClick={onClose}>
             <X size={18} />
           </button>
         </div>
@@ -83,19 +59,12 @@ export default function AccountCredentialModal({
           </div>
 
           <div className="credential-field">
-            <span>
-              Temporary Password
-            </span>
+            <span>Temporary Password</span>
 
             <div className="credential-password">
-              <code>
-                {temporaryPassword}
-              </code>
+              <code>{temporaryPassword}</code>
 
-              <button
-                type="button"
-                onClick={handleCopy}
-              >
+              <button type="button" onClick={handleCopy}>
                 {copied ? (
                   <>
                     <Check size={15} />
@@ -113,18 +82,12 @@ export default function AccountCredentialModal({
         </div>
 
         <div className="credential-warning">
-          Password ini hanya ditampilkan
-          sekarang. Setelah modal ditutup,
-          admin harus melakukan reset password
-          kalau password hilang.
+          Password ini hanya ditampilkan sekarang. Setelah modal ditutup, admin harus
+          melakukan reset password kalau password hilang.
         </div>
 
         <div className="modal-footer">
-          <button
-            type="button"
-            className="primary-button"
-            onClick={onClose}
-          >
+          <button type="button" className="primary-button" onClick={onClose}>
             Done
           </button>
         </div>

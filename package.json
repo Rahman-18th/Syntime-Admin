@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "format": "node ../backend/node_modules/prettier/bin/prettier.cjs --write \"src/**/*.{ts,tsx,css}\"",
+    "format:check": "node ../backend/node_modules/prettier/bin/prettier.cjs --check \"src/**/*.{ts,tsx,css}\"",
     "preview": "vite preview"
   },
   "dependencies": {

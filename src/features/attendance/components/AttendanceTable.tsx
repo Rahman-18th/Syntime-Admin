@@ -1,38 +1,25 @@
-import {
-  Eye,
-} from 'lucide-react';
+import { Eye } from "lucide-react";
 
-import type {
-  Attendance,
-} from '../types/attendance.types';
+import type { Attendance } from "../types/attendance.types";
+
+import StatusBadge from "../../../components/common/StatusBadge";
+import { formatDate } from "../../../utils/formatters";
 
 interface AttendanceTableProps {
   items: Attendance[];
 
-  onView: (
-    attendance: Attendance,
-  ) => void;
+  onView: (attendance: Attendance) => void;
 }
 
-export default function AttendanceTable({
-  items,
-  onView,
-}: AttendanceTableProps) {
+export default function AttendanceTable({ items, onView }: AttendanceTableProps) {
   if (items.length === 0) {
     return (
       <div className="empty-state">
-        <div className="empty-state-icon">
-          🕒
-        </div>
+        <div className="empty-state-icon">🕒</div>
 
-        <h3>
-          No attendance records
-        </h3>
+        <h3>No attendance records</h3>
 
-        <p>
-          No records match the
-          current filters.
-        </p>
+        <p>No records match the current filters.</p>
       </div>
     );
   }
@@ -48,96 +35,62 @@ export default function AttendanceTable({
             <th>Clock In</th>
             <th>Clock Out</th>
             <th>Status</th>
-            <th className="table-action-column">
-              Details
-            </th>
+            <th className="table-action-column">Details</th>
           </tr>
         </thead>
 
         <tbody>
           {items.map((item) => {
-            const employee =
-              item.schedule.employee;
+            const employee = item.schedule?.employee;
 
-            const fullName = [
-              employee.firstName,
-              employee.lastName,
-            ]
-              .filter(Boolean)
-              .join(' ');
+            const fullName = employee
+              ? [employee.firstName, employee.lastName].filter(Boolean).join(" ") ||
+                "Employee"
+              : "Employee";
+
+            const employeeNumber = employee?.employeeNumber ?? "-";
 
             return (
               <tr key={item.id}>
                 <td>
                   <div className="employee-cell">
                     <div className="employee-avatar">
-                      {employee.firstName
-                        .charAt(0)
-                        .toUpperCase()}
+                      {fullName.charAt(0).toUpperCase()}
                     </div>
 
                     <div className="employee-copy">
-                      <strong>
-                        {fullName}
-                      </strong>
+                      <strong>{fullName}</strong>
 
-                      <span>
-                        {
-                          employee.employeeNumber
-                        }
-                      </span>
+                      <span>{employeeNumber}</span>
                     </div>
                   </div>
                 </td>
 
-                <td>
-                  {formatDate(
-                    item.schedule
-                      .workDate,
-                  )}
-                </td>
+                <td>{formatDate(item.schedule?.workDate ?? "")}</td>
 
                 <td>
                   <div className="attendance-shift-cell">
-                    <strong>
-                      {
-                        item.schedule
-                          .shift.name
-                      }
-                    </strong>
+                    <strong>{item.schedule?.shift?.name ?? "-"}</strong>
 
-                    <span>
-                      {formatShiftTime(
-                        item.schedule
-                          .shift.startTime,
-                      )}
-                      {' - '}
-                      {formatShiftTime(
-                        item.schedule
-                          .shift.endTime,
-                      )}
-                    </span>
+                    {item.schedule?.shift ? (
+                      <span>
+                        {formatShiftTime(item.schedule.shift.startTime)}
+                        {" - "}
+                        {formatShiftTime(item.schedule.shift.endTime)}
+                      </span>
+                    ) : null}
                   </div>
                 </td>
 
-                <td>
-                  {formatClock(
-                    item.checkInAt,
-                  )}
-                </td>
+                <td>{formatClock(item.checkInAt)}</td>
+
+                <td>{formatClock(item.checkOutAt)}</td>
 
                 <td>
-                  {formatClock(
-                    item.checkOutAt,
-                  )}
-                </td>
-
-                <td>
-                  <AttendanceBadge
-                    status={
-                      item.status
-                    }
-                  />
+                  <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                    <StatusBadge status={item.status} />
+                    {renderGeofenceBadge(item)}
+                  </div>
                 </td>
 
                 <td>
@@ -145,9 +98,7 @@ export default function AttendanceTable({
                     <button
                       type="button"
                       className="table-action-button"
-                      onClick={() =>
-                        onView(item)
-                      }
+                      onClick={() => onView(item)}
                       title="View attendance"
                     >
                       <Eye size={16} />
@@ -163,77 +114,69 @@ export default function AttendanceTable({
   );
 }
 
-function AttendanceBadge({
-  status,
-}: {
-  status: string;
-}) {
-  const className =
-    status === 'present'
-      ? 'attendance-status-present'
-      : status === 'late'
-        ? 'attendance-status-late'
-        : 'attendance-status-default';
+function renderGeofenceBadge(item: Attendance) {
+  if (item.checkInDistanceMeters == null) {
+    return null;
+  }
+
+  const distance = Number(item.checkInDistanceMeters);
+  if (Number.isNaN(distance)) {
+    return null;
+  }
+
+  const allowedRadius = item.schedule?.office?.allowedRadiusMeters;
+  const isWithin = allowedRadius != null ? distance <= allowedRadius : null;
 
   return (
     <span
-      className={`status-badge ${className}`}
+      className={`geofence-pill ${
+        isWithin === null
+          ? "geofence-neutral"
+          : isWithin
+            ? "geofence-valid"
+            : "geofence-warning"
+      }`}
+      title={
+        allowedRadius != null
+          ? `Distance: ${distance.toFixed(1)}m (Allowed: ${allowedRadius}m)`
+          : `Distance: ${distance.toFixed(1)}m`
+      }
     >
-      {status.replaceAll('_', ' ')}
+      {isWithin === null
+        ? `📍 ${Math.round(distance)}m`
+        : isWithin
+          ? `● Within (${Math.round(distance)}m)`
+          : `▲ Outside (${Math.round(distance)}m)`}
     </span>
   );
 }
 
-function formatDate(
-  value: string,
-) {
-  return new Intl.DateTimeFormat(
-    'en-ID',
-    {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    },
-  ).format(
-    new Date(value),
-  );
-}
-
-function formatClock(
-  value: string | null,
-) {
+function formatClock(value: string | null) {
   if (!value) {
-    return '-';
+    return "-";
   }
 
-  return new Intl.DateTimeFormat(
-    'en-ID',
-    {
-      hour: '2-digit',
-      minute: '2-digit',
-    },
-  ).format(
-    new Date(value),
-  );
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "-";
+  }
+
+  return new Intl.DateTimeFormat("en-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
 }
 
-function formatShiftTime(
-  value: string,
-) {
-  const date =
-    new Date(value);
+function formatShiftTime(value: string) {
+  const date = new Date(value);
 
-  const hours =
-    date
-      .getUTCHours()
-      .toString()
-      .padStart(2, '0');
+  if (Number.isNaN(date.getTime())) {
+    return "-";
+  }
 
-  const minutes =
-    date
-      .getUTCMinutes()
-      .toString()
-      .padStart(2, '0');
+  const hours = date.getUTCHours().toString().padStart(2, "0");
+
+  const minutes = date.getUTCMinutes().toString().padStart(2, "0");
 
   return `${hours}:${minutes}`;
 }

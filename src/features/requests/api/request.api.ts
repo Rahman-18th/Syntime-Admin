@@ -1,4 +1,4 @@
-import api from '../../../api/axios';
+import api from "../../../api/axios";
 
 import type {
   RequestListResponse,
@@ -6,27 +6,20 @@ import type {
   RequestQueryParams,
   RequestResponse,
   ReviewRequestPayload,
-} from '../types/request.types';
+} from "../types/request.types";
 
 export async function getRequests() {
-  const response =
-    await api.get<RequestListResponse>(
-      '/requests',
-    );
+  const response = await api.get<RequestListResponse>("/requests");
 
   return response.data.data;
 }
 
 export async function getRequestsPaginated(
-  params: RequestQueryParams,
+  params: RequestQueryParams
 ): Promise<RequestPaginatedResult> {
-  const response =
-    await api.get<RequestListResponse>(
-      '/requests',
-      {
-        params,
-      },
-    );
+  const response = await api.get<RequestListResponse>("/requests", {
+    params,
+  });
 
   const data = response.data.data;
   const meta = response.data.meta;
@@ -46,23 +39,30 @@ export async function getRequestsPaginated(
       hasPreviousPage: false,
       summary: {
         totalRequests: data.length,
-        pending: data.filter((item) => item.status === 'pending').length,
-        approved: data.filter((item) => item.status === 'approved').length,
-        rejected: data.filter((item) => item.status === 'rejected').length,
+        pending: data.filter((item) => item.status === "pending").length,
+        approved: data.filter((item) => item.status === "approved").length,
+        rejected: data.filter((item) => item.status === "rejected").length,
       },
     },
   };
 }
 
-export async function reviewRequest(
-  id: string,
-  payload: ReviewRequestPayload,
-) {
-  const response =
-    await api.patch<RequestResponse>(
-      `/requests/${id}/review`,
-      payload,
-    );
+export async function reviewRequest(id: string, payload: ReviewRequestPayload) {
+  const response = await api.patch<RequestResponse>(`/requests/${id}/review`, payload);
 
   return response.data.data;
+}
+
+export async function fetchRequestAttachmentBlob(
+  requestId: string,
+  attachmentId: string
+): Promise<Blob> {
+  const response = await api.get<Blob>(
+    `/requests/${requestId}/attachments/${attachmentId}/file`,
+    {
+      responseType: "blob",
+    }
+  );
+
+  return response.data;
 }

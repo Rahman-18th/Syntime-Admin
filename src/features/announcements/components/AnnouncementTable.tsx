@@ -1,20 +1,11 @@
-import {
-  Pencil,
-  Trash2,
-} from 'lucide-react';
+import { Pencil, Trash2 } from "lucide-react";
 
-import type {
-  Announcement,
-} from '../types/announcement.types';
+import type { Announcement } from "../types/announcement.types";
 
 interface AnnouncementTableProps {
   items: Announcement[];
-  onEdit: (
-    announcement: Announcement,
-  ) => void;
-  onDelete: (
-    announcement: Announcement,
-  ) => void;
+  onEdit: (announcement: Announcement) => void;
+  onDelete: (announcement: Announcement) => void;
 }
 
 export default function AnnouncementTable({
@@ -25,18 +16,11 @@ export default function AnnouncementTable({
   if (items.length === 0) {
     return (
       <div className="empty-state">
-        <div className="empty-state-icon">
-          📢
-        </div>
+        <div className="empty-state-icon">📢</div>
 
-        <h3>
-          No announcements yet
-        </h3>
+        <h3>No announcements yet</h3>
 
-        <p>
-          Create your first announcement
-          to communicate with employees.
-        </p>
+        <p>Create your first announcement to communicate with employees.</p>
       </div>
     );
   }
@@ -50,9 +34,7 @@ export default function AnnouncementTable({
             <th>Priority</th>
             <th>Status</th>
             <th>Created</th>
-            <th className="table-action-column">
-              Actions
-            </th>
+            <th className="table-action-column">Actions</th>
           </tr>
         </thead>
 
@@ -61,20 +43,14 @@ export default function AnnouncementTable({
             <tr key={item.id}>
               <td>
                 <div className="announcement-cell">
-                  <strong>
-                    {item.title}
-                  </strong>
+                  <strong>{item.title}</strong>
 
-                  <span>
-                    {item.message}
-                  </span>
+                  <span>{item.message}</span>
                 </div>
               </td>
 
               <td>
-                <span
-                  className={`status-badge priority-${item.priority}`}
-                >
+                <span className={`status-badge priority-${item.priority}`}>
                   {item.priority}
                 </span>
               </td>
@@ -83,30 +59,22 @@ export default function AnnouncementTable({
                 <span
                   className={
                     item.isPublished
-                      ? 'status-badge status-published'
-                      : 'status-badge status-draft'
+                      ? "status-badge status-published"
+                      : "status-badge status-draft"
                   }
                 >
-                  {item.isPublished
-                    ? 'Published'
-                    : 'Draft'}
+                  {item.isPublished ? "Published" : "Draft"}
                 </span>
               </td>
 
-              <td>
-                {formatDate(
-                  item.createdAt,
-                )}
-              </td>
+              <td>{formatDate(item.createdAt)}</td>
 
               <td>
                 <div className="table-actions">
                   <button
                     type="button"
                     className="table-action-button"
-                    onClick={() =>
-                      onEdit(item)
-                    }
+                    onClick={() => onEdit(item)}
                     title="Edit"
                   >
                     <Pencil size={16} />
@@ -115,9 +83,7 @@ export default function AnnouncementTable({
                   <button
                     type="button"
                     className="table-action-button table-delete-button"
-                    onClick={() =>
-                      onDelete(item)
-                    }
+                    onClick={() => onDelete(item)}
                     title="Delete"
                   >
                     <Trash2 size={16} />
@@ -132,25 +98,16 @@ export default function AnnouncementTable({
   );
 }
 
-function formatDate(
-  value: string,
-) {
+function formatDate(value: string) {
   const date = new Date(value);
 
-  if (
-    Number.isNaN(
-      date.getTime(),
-    )
-  ) {
-    return '-';
+  if (Number.isNaN(date.getTime())) {
+    return "-";
   }
 
-  return new Intl.DateTimeFormat(
-    'en-ID',
-    {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    },
-  ).format(date);
+  return new Intl.DateTimeFormat("en-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(date);
 }

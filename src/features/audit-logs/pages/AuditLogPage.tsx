@@ -1,38 +1,24 @@
-import {
-  useCallback,
-  useEffect,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useState } from "react";
 
-import axios from 'axios';
+import axios from "axios";
 
-import {
-  History,
-  RefreshCw,
-  Search,
-  ShieldCheck,
-} from 'lucide-react';
+import { History, RefreshCw, Search, ShieldCheck } from "lucide-react";
 
-import {
-  getAuditLogs,
-} from '../api/audit-log.api';
+import { getAuditLogs } from "../api/audit-log.api";
 
-import AuditLogTable from '../components/AuditLogTable';
-import AuditLogDetailModal from '../components/AuditLogDetailModal';
+import AuditLogTable from "../components/AuditLogTable";
+import AuditLogDetailModal from "../components/AuditLogDetailModal";
 
-import type {
-  AuditLog,
-  AuditPaginationMeta,
-} from '../types/audit-log.types';
+import type { AuditLog, AuditPaginationMeta } from "../types/audit-log.types";
 
 export default function AuditLogPage() {
   const [items, setItems] = useState<AuditLog[]>([]);
-  const [search, setSearch] = useState('');
-  const [appliedSearch, setAppliedSearch] = useState('');
-  const [actionFilter, setActionFilter] = useState('all');
-  const [entityFilter, setEntityFilter] = useState('all');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
+  const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const [actionFilter, setActionFilter] = useState("all");
+  const [entityFilter, setEntityFilter] = useState("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(25);
   const [pagination, setPagination] = useState<AuditPaginationMeta>({
@@ -56,8 +42,8 @@ export default function AuditLogPage() {
         page,
         limit,
         ...(appliedSearch && { search: appliedSearch }),
-        ...(actionFilter !== 'all' && { action: actionFilter }),
-        ...(entityFilter !== 'all' && { entityType: entityFilter }),
+        ...(actionFilter !== "all" && { action: actionFilter }),
+        ...(entityFilter !== "all" && { entityType: entityFilter }),
         ...(dateFrom && { dateFrom }),
         ...(dateTo && { dateTo }),
       });
@@ -65,19 +51,11 @@ export default function AuditLogPage() {
       setItems(result.data);
       setPagination(result.meta);
     } catch (error) {
-      setError(getErrorMessage(error, 'Failed to load audit logs.'));
+      setError(getErrorMessage(error, "Failed to load audit logs."));
     } finally {
       setIsLoading(false);
     }
-  }, [
-    page,
-    limit,
-    appliedSearch,
-    actionFilter,
-    entityFilter,
-    dateFrom,
-    dateTo,
-  ]);
+  }, [page, limit, appliedSearch, actionFilter, entityFilter, dateFrom, dateTo]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -99,10 +77,7 @@ export default function AuditLogPage() {
     setAppliedSearch(nextSearch);
   }
 
-  function handleFilterChange(
-    setter: (value: string) => void,
-    value: string,
-  ) {
+  function handleFilterChange(setter: (value: string) => void, value: string) {
     setPage(1);
     setter(value);
   }
@@ -122,7 +97,7 @@ export default function AuditLogPage() {
           disabled={isLoading}
           onClick={() => void loadAuditLogs()}
         >
-          <RefreshCw size={15} className={isLoading ? 'spin' : ''} />
+          <RefreshCw size={15} className={isLoading ? "spin" : ""} />
           Refresh
         </button>
       </section>
@@ -166,7 +141,7 @@ export default function AuditLogPage() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') {
+                if (event.key === "Enter") {
                   handleSearchSubmit();
                 }
               }}

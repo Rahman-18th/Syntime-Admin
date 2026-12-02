@@ -1,23 +1,30 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from "react";
+import { Eye, EyeOff, Lock, Mail, ShieldCheck } from "lucide-react";
+import { Navigate, useNavigate } from "react-router-dom";
 
-import { loginAdmin } from '../api/auth.api';
+import { loginAdmin } from "../api/auth.api";
+import { useAuth } from "../context/useAuth";
+import { useSystemConfig } from "../../settings/context/useSystemConfig";
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const { isAuthenticated, login, getDefaultRoute } = useAuth();
+  const { systemConfig } = useSystemConfig();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const brandName = systemConfig.system_name?.trim() || "SynTime";
 
-  const [isLoading, setIsLoading] =
-    useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
-  const [error, setError] =
-    useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  async function handleSubmit(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
+  if (isAuthenticated) {
+    return <Navigate to={getDefaultRoute()} replace />;
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setIsLoading(true);
@@ -29,190 +36,107 @@ export default function LoginPage() {
         password,
       });
 
-      const roles =
-        result.data.user.roles ?? [];
+      const permissions = result.data.user.permissions ?? [];
 
-      const allowed =
-        roles.includes('admin') ||
-        roles.includes('hr');
-
-      if (!allowed) {
-        setError(
-          'This account does not have admin access.',
-        );
-
+      if (permissions.length === 0) {
+        setError("This account does not have workspace permissions assigned.");
         return;
       }
 
-      localStorage.setItem(
-        'syntime_admin_token',
-        result.data.token,
-      );
+      login(result.data.token, result.data.user);
 
-      localStorage.setItem(
-        'syntime_admin_user',
-        JSON.stringify(result.data.user),
-      );
-
-      navigate('/dashboard');
+      navigate(getDefaultRoute(result.data.user), {
+        replace: true,
+      });
     } catch (error: unknown) {
       const errorMessage =
-        typeof error === 'object' &&
+        typeof error === "object" &&
         error !== null &&
-        'response' in error &&
-        typeof error.response === 'object' &&
+        "response" in error &&
+        typeof error.response === "object" &&
         error.response !== null &&
-        'data' in error.response &&
-        typeof error.response.data === 'object' &&
+        "data" in error.response &&
+        typeof error.response.data === "object" &&
         error.response.data !== null &&
-        'message' in error.response.data &&
-        typeof error.response.data.message === 'string'
+        "message" in error.response.data &&
+        typeof error.response.data.message === "string"
           ? error.response.data.message
-          : 'Login failed. Please try again.';
+          : "Login failed. Please try again.";
 
-      setError(
-        errorMessage,
-      );
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
   }
 
   return (
-    <main
-      style={{
-        minHeight: '100vh',
-        display: 'grid',
-        placeItems: 'center',
-        background: '#f5f7f6',
-        padding: '24px',
-      }}
-    >
-      <section
-        style={{
-          width: '100%',
-          maxWidth: '420px',
-          background: '#ffffff',
-          borderRadius: '18px',
-          padding: '32px',
-          boxShadow:
-            '0 18px 50px rgba(0,0,0,0.08)',
-        }}
-      >
-        <div
-          style={{
-            marginBottom: '28px',
-          }}
-        >
-          <h1
-            style={{
-              margin: 0,
-              fontSize: '28px',
-              fontWeight: 800,
-            }}
-          >
-            SynTime Admin
-          </h1>
-
-          <p
-            style={{
-              marginTop: '8px',
-              color: '#6b7280',
-            }}
-          >
-            Sign in to manage attendance
-          </p>
+    <main className="login-page">
+      <section className="login-card">
+        <div className="login-brand">
+          <div className="login-logo">
+            <ShieldCheck size={22} />
+          </div>
+          <div>
+            <span className="page-eyebrow">Admin Workspace</span>
+            <h1>{brandName}</h1>
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <div
-            style={{
-              marginBottom: '16px',
-            }}
-          >
-            <label>
-              Email
-            </label>
+        <p className="login-subtitle">
+          Sign in with your administrator or HR credentials to manage workforce attendance and payroll.
+        </p>
 
-            <input
-              type="email"
-              value={email}
-              onChange={(event) =>
-                setEmail(event.target.value)
-              }
-              required
-              style={{
-                width: '100%',
-                marginTop: '8px',
-                padding: '12px',
-                borderRadius: '10px',
-                border:
-                  '1px solid #d1d5db',
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
+        <form className="login-form" onSubmit={handleSubmit}>
+          <label className="form-field">
+            <span>Work Email</span>
+            <div className="login-input-wrap">
+              <Mail size={16} />
+              <input
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="admin@syntime.local"
+                autoComplete="email"
+                required
+              />
+            </div>
+          </label>
 
-          <div
-            style={{
-              marginBottom: '18px',
-            }}
-          >
-            <label>
-              Password
-            </label>
-
-            <input
-              type="password"
-              value={password}
-              onChange={(event) =>
-                setPassword(event.target.value)
-              }
-              required
-              style={{
-                width: '100%',
-                marginTop: '8px',
-                padding: '12px',
-                borderRadius: '10px',
-                border:
-                  '1px solid #d1d5db',
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
+          <label className="form-field">
+            <span>Password</span>
+            <div className="login-input-wrap">
+              <Lock size={16} />
+              <input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Enter your password"
+                autoComplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                className="login-toggle-password"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          </label>
 
           {error && (
-            <div
-              style={{
-                marginBottom: '16px',
-                padding: '10px 12px',
-                borderRadius: '8px',
-                background: '#fee2e2',
-                color: '#b91c1c',
-                fontSize: '14px',
-              }}
-            >
-              {error}
+            <div className="error-banner" role="alert">
+              <span>{error}</span>
             </div>
           )}
 
           <button
             type="submit"
             disabled={isLoading}
-            style={{
-              width: '100%',
-              padding: '12px',
-              border: 0,
-              borderRadius: '10px',
-              background: '#2f6f5e',
-              color: '#ffffff',
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
+            className="primary-button login-submit-button"
           >
-            {isLoading
-              ? 'Signing in...'
-              : 'Sign In'}
+            {isLoading ? "Signing in..." : "Sign In"}
           </button>
         </form>
       </section>

@@ -1,12 +1,6 @@
-export type EmployeeStatus =
-  | 'active'
-  | 'inactive';
+export type EmployeeStatus = "active" | "inactive";
 
-export type WorkType =
-  | 'full_time'
-  | 'part_time'
-  | 'contract'
-  | 'internship';
+export type WorkType = "full_time" | "part_time" | "contract" | "internship";
 
 export interface CompanySummary {
   id: string;
@@ -74,6 +68,12 @@ export interface EmployeeListResponse {
   meta?: EmployeePaginationMeta;
 }
 
+export interface EmployeeSummary {
+  totalEmployees: number;
+  active: number;
+  inactive: number;
+}
+
 export interface EmployeePaginationMeta {
   page: number;
   limit: number;
@@ -81,6 +81,7 @@ export interface EmployeePaginationMeta {
   totalPages: number;
   hasNextPage: boolean;
   hasPreviousPage: boolean;
+  summary?: EmployeeSummary;
 }
 
 export interface EmployeeQueryParams {

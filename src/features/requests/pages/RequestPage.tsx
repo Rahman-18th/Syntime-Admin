@@ -1,122 +1,66 @@
-import {
-  useCallback,
-  useEffect,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useState } from "react";
 
-import axios from 'axios';
+import axios from "axios";
 
-import {
-  CheckCircle2,
-  Clock3,
-  RefreshCw,
-  Search,
-  XCircle,
-} from 'lucide-react';
+import { CheckCircle2, Clock3, RefreshCw, Search, XCircle } from "lucide-react";
 
-import {
-  getRequestsPaginated,
-  reviewRequest,
-} from '../api/request.api';
+import { getRequestsPaginated, reviewRequest } from "../api/request.api";
 
-import RequestDetailModal
-  from '../components/RequestDetailModal';
+import RequestDetailModal from "../components/RequestDetailModal";
 
-import RequestTable
-  from '../components/RequestTable';
+import RequestTable from "../components/RequestTable";
 
 import type {
   EmployeeRequest,
   RequestPaginationMeta,
   ReviewRequestPayload,
-} from '../types/request.types';
+} from "../types/request.types";
 
-import {
-  useToast,
-} from '../../../components/toast/useToast';
+import { useToast } from "../../../components/toast/useToast";
 
-type StatusFilter =
-  | 'all'
-  | 'pending'
-  | 'approved'
-  | 'rejected';
+type StatusFilter = "all" | "pending" | "approved" | "rejected";
 
-type TypeFilter =
-  | 'all'
-  | 'leave'
-  | 'permission'
-  | 'attendance_correction';
+type TypeFilter = "all" | "leave" | "permission" | "attendance_correction";
 
 export default function RequestPage() {
-  const { showToast } =
-    useToast();
+  const { showToast } = useToast();
 
-  const [items, setItems] =
-    useState<EmployeeRequest[]>([]);
+  const [items, setItems] = useState<EmployeeRequest[]>([]);
 
-  const [search, setSearch] =
-    useState('');
+  const [search, setSearch] = useState("");
 
-  const [page, setPage] =
-    useState(1);
+  const [page, setPage] = useState(1);
 
-  const [limit, setLimit] =
-    useState(10);
+  const [limit, setLimit] = useState(10);
 
-  const [appliedSearch, setAppliedSearch] =
-    useState('');
+  const [appliedSearch, setAppliedSearch] = useState("");
 
-  const [pagination, setPagination] =
-    useState<RequestPaginationMeta>({
-      page: 1,
-      limit: 10,
-      total: 0,
-      totalPages: 0,
-      hasNextPage: false,
-      hasPreviousPage: false,
-      summary: {
-        totalRequests: 0,
-        pending: 0,
-        approved: 0,
-        rejected: 0,
-      },
-    });
+  const [pagination, setPagination] = useState<RequestPaginationMeta>({
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 0,
+    hasNextPage: false,
+    hasPreviousPage: false,
+    summary: {
+      totalRequests: 0,
+      pending: 0,
+      approved: 0,
+      rejected: 0,
+    },
+  });
 
-  const [
-    statusFilter,
-    setStatusFilter,
-  ] =
-    useState<StatusFilter>(
-      'all',
-    );
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
-  const [
-    typeFilter,
-    setTypeFilter,
-  ] =
-    useState<TypeFilter>(
-      'all',
-    );
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
 
-  const [isLoading, setIsLoading] =
-    useState(true);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const [
-    isSubmitting,
-    setIsSubmitting,
-  ] =
-    useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [error, setError] =
-    useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const [
-    selectedRequest,
-    setSelectedRequest,
-  ] =
-    useState<EmployeeRequest | null>(
-      null,
-    );
+  const [selectedRequest, setSelectedRequest] = useState<EmployeeRequest | null>(null);
 
   const loadRequests = useCallback(async () => {
     setIsLoading(true);
@@ -127,29 +71,18 @@ export default function RequestPage() {
         page,
         limit,
         ...(appliedSearch && { search: appliedSearch }),
-        ...(statusFilter !== 'all' && { status: statusFilter }),
-        ...(typeFilter !== 'all' && { type: typeFilter }),
+        ...(statusFilter !== "all" && { status: statusFilter }),
+        ...(typeFilter !== "all" && { type: typeFilter }),
       });
 
       setItems(result.data);
       setPagination(result.meta);
     } catch (error) {
-      setError(
-        getErrorMessage(
-          error,
-          'Failed to load requests.',
-        ),
-      );
+      setError(getErrorMessage(error, "Failed to load requests."));
     } finally {
       setIsLoading(false);
     }
-  }, [
-    page,
-    limit,
-    appliedSearch,
-    statusFilter,
-    typeFilter,
-  ]);
+  }, [page, limit, appliedSearch, statusFilter, typeFilter]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -171,9 +104,7 @@ export default function RequestPage() {
     setAppliedSearch(nextSearch);
   }
 
-  async function handleReview(
-    payload: ReviewRequestPayload,
-  ) {
+  async function handleReview(payload: ReviewRequestPayload) {
     if (!selectedRequest) {
       return;
     }
@@ -181,13 +112,9 @@ export default function RequestPage() {
     setIsSubmitting(true);
 
     try {
-      const reviewedRequest =
-        selectedRequest;
+      const reviewedRequest = selectedRequest;
 
-      await reviewRequest(
-        reviewedRequest.id,
-        payload,
-      );
+      await reviewRequest(reviewedRequest.id, payload);
 
       setSelectedRequest(null);
 
@@ -198,61 +125,43 @@ export default function RequestPage() {
         reviewedRequest.employee.lastName,
       ]
         .filter(Boolean)
-        .join(' ');
+        .join(" ");
 
-      if (
-        payload.status === 'approved'
-      ) {
+      if (payload.status === "approved") {
         showToast({
-          type: 'success',
-          title: 'Request approved',
+          type: "success",
+          title: "Request approved",
           message: `${employeeName}'s request was approved successfully.`,
         });
       } else {
         showToast({
-          type: 'success',
-          title: 'Request rejected',
+          type: "success",
+          title: "Request rejected",
           message: `${employeeName}'s request was rejected successfully.`,
         });
       }
     } catch (error) {
       showToast({
-        type: 'error',
-        title: 'Review failed',
-        message: getErrorMessage(
-          error,
-          'Failed to review request.',
-        ),
+        type: "error",
+        title: "Review failed",
+        message: getErrorMessage(error, "Failed to review request."),
       });
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  const {
-    totalRequests,
-    pending,
-    approved,
-    rejected,
-  } = pagination.summary;
+  const { totalRequests, pending, approved, rejected } = pagination.summary;
 
   return (
     <div className="page-stack">
       <section className="page-heading">
         <div>
-          <p className="page-eyebrow">
-            Workforce
-          </p>
+          <p className="page-eyebrow">Workforce</p>
 
-          <h1>
-            Requests
-          </h1>
+          <h1>Requests</h1>
 
-          <p>
-            Review employee leave,
-            permission, and attendance
-            correction requests.
-          </p>
+          <p>Review employee leave, permission, and attendance correction requests.</p>
         </div>
 
         <button
@@ -261,24 +170,13 @@ export default function RequestPage() {
           onClick={() => void loadRequests()}
           disabled={isLoading}
         >
-          <RefreshCw
-            size={15}
-            className={
-              isLoading
-                ? 'spin'
-                : ''
-            }
-          />
-
+          <RefreshCw size={15} className={isLoading ? "spin" : ""} />
           Refresh
         </button>
       </section>
 
       <section className="attendance-stat-grid">
-        <RequestStat
-          label="Total Requests"
-          value={totalRequests}
-        />
+        <RequestStat label="Total Requests" value={totalRequests} />
 
         <RequestStat
           label="Pending"
@@ -290,20 +188,14 @@ export default function RequestPage() {
         <RequestStat
           label="Approved"
           value={approved}
-          icon={
-            <CheckCircle2
-              size={18}
-            />
-          }
+          icon={<CheckCircle2 size={18} />}
           tone="success"
         />
 
         <RequestStat
           label="Rejected"
           value={rejected}
-          icon={
-            <XCircle size={18} />
-          }
+          icon={<XCircle size={18} />}
           tone="danger"
         />
       </section>
@@ -312,12 +204,7 @@ export default function RequestPage() {
         <div className="error-banner">
           <span>{error}</span>
 
-          <button
-            type="button"
-            onClick={() =>
-              setError(null)
-            }
-          >
+          <button type="button" onClick={() => setError(null)}>
             ×
           </button>
         </div>
@@ -330,13 +217,9 @@ export default function RequestPage() {
 
             <input
               value={search}
-              onChange={(event) =>
-                setSearch(
-                  event.target.value,
-                )
-              }
+              onChange={(event) => setSearch(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') {
+                if (event.key === "Enter") {
                   handleSearchSubmit();
                 }
               }}
@@ -358,26 +241,16 @@ export default function RequestPage() {
             value={statusFilter}
             onChange={(event) => {
               setPage(1);
-              setStatusFilter(
-                event.target.value as StatusFilter,
-              );
+              setStatusFilter(event.target.value as StatusFilter);
             }}
           >
-            <option value="all">
-              All Status
-            </option>
+            <option value="all">All Status</option>
 
-            <option value="pending">
-              Pending
-            </option>
+            <option value="pending">Pending</option>
 
-            <option value="approved">
-              Approved
-            </option>
+            <option value="approved">Approved</option>
 
-            <option value="rejected">
-              Rejected
-            </option>
+            <option value="rejected">Rejected</option>
           </select>
 
           <select
@@ -385,26 +258,16 @@ export default function RequestPage() {
             value={typeFilter}
             onChange={(event) => {
               setPage(1);
-              setTypeFilter(
-                event.target.value as TypeFilter,
-              );
+              setTypeFilter(event.target.value as TypeFilter);
             }}
           >
-            <option value="all">
-              All Types
-            </option>
+            <option value="all">All Types</option>
 
-            <option value="leave">
-              Leave
-            </option>
+            <option value="leave">Leave</option>
 
-            <option value="permission">
-              Permission
-            </option>
+            <option value="permission">Permission</option>
 
-            <option value="attendance_correction">
-              Attendance Correction
-            </option>
+            <option value="attendance_correction">Attendance Correction</option>
           </select>
         </div>
 
@@ -413,25 +276,16 @@ export default function RequestPage() {
             <div className="loading-state">
               <div className="spinner" />
 
-              <p>
-                Loading requests...
-              </p>
+              <p>Loading requests...</p>
             </div>
           ) : (
-            <RequestTable
-              items={items}
-              onView={
-                setSelectedRequest
-              }
-            />
+            <RequestTable items={items} onView={setSelectedRequest} />
           )}
         </div>
 
         <div className="pagination-bar">
           <div className="pagination-info">
-            <span>
-              Total {pagination.total} requests
-            </span>
+            <span>Total {pagination.total} requests</span>
 
             <span>
               Page {pagination.page} of {Math.max(pagination.totalPages, 1)}
@@ -475,25 +329,15 @@ export default function RequestPage() {
 
       {selectedRequest && (
         <RequestDetailModal
-          key={
-            selectedRequest.id
-          }
-          request={
-            selectedRequest
-          }
-          isSubmitting={
-            isSubmitting
-          }
+          key={selectedRequest.id}
+          request={selectedRequest}
+          isSubmitting={isSubmitting}
           onClose={() => {
             if (!isSubmitting) {
-              setSelectedRequest(
-                null,
-              );
+              setSelectedRequest(null);
             }
           }}
-          onReview={
-            handleReview
-          }
+          onReview={handleReview}
         />
       )}
     </div>
@@ -504,48 +348,28 @@ function RequestStat({
   label,
   value,
   icon,
-  tone = 'primary',
+  tone = "primary",
 }: {
   label: string;
   value: number;
   icon?: React.ReactNode;
-  tone?:
-    | 'primary'
-    | 'warning'
-    | 'success'
-    | 'danger';
+  tone?: "primary" | "warning" | "success" | "danger";
 }) {
   return (
-    <article
-      className={`mini-stat request-stat-${tone}`}
-    >
+    <article className={`mini-stat request-stat-${tone}`}>
       <div>
         <span>{label}</span>
         <strong>{value}</strong>
       </div>
 
-      {icon && (
-        <div className="mini-stat-icon">
-          {icon}
-        </div>
-      )}
+      {icon && <div className="mini-stat-icon">{icon}</div>}
     </article>
   );
 }
 
-function getErrorMessage(
-  error: unknown,
-  fallback: string,
-) {
-  if (
-    axios.isAxiosError(error)
-  ) {
-    return (
-      error.response
-        ?.data
-        ?.message ??
-      fallback
-    );
+function getErrorMessage(error: unknown, fallback: string) {
+  if (axios.isAxiosError(error)) {
+    return error.response?.data?.message ?? fallback;
   }
 
   return fallback;

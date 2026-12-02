@@ -1,30 +1,23 @@
-import api from '../../../api/axios';
+import api from "../../../api/axios";
 
 import type {
   AttendanceListResponse,
   AttendancePaginatedResult,
   AttendanceQueryParams,
-} from '../types/attendance.types';
+} from "../types/attendance.types";
 
 export async function getAttendances() {
-  const response =
-    await api.get<AttendanceListResponse>(
-      '/attendances',
-    );
+  const response = await api.get<AttendanceListResponse>("/attendances");
 
   return response.data.data;
 }
 
 export async function getAttendancesPaginated(
-  params: AttendanceQueryParams,
+  params: AttendanceQueryParams
 ): Promise<AttendancePaginatedResult> {
-  const response =
-    await api.get<AttendanceListResponse>(
-      '/attendances',
-      {
-        params,
-      },
-    );
+  const response = await api.get<AttendanceListResponse>("/attendances", {
+    params,
+  });
 
   const data = response.data.data;
   const meta = response.data.meta;
@@ -41,15 +34,9 @@ export async function getAttendancesPaginated(
         hasPreviousPage: false,
         summary: {
           totalRecords: data.length,
-          present: data.filter(
-            (item) => item.status === 'present',
-          ).length,
-          late: data.filter(
-            (item) => item.status === 'late',
-          ).length,
-          incomplete: data.filter(
-            (item) => item.checkOutAt == null,
-          ).length,
+          present: data.filter((item) => item.status === "present").length,
+          late: data.filter((item) => item.status === "late").length,
+          incomplete: data.filter((item) => item.checkOutAt == null).length,
         },
       },
     };

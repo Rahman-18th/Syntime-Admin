@@ -1,12 +1,5 @@
-import {
-  createContext,
-} from "react";
+import { createContext } from "react";
 
-import type {
-  ConfirmContextValue,
-} from "./confirm.types";
+import type { ConfirmContextValue } from "./confirm.types";
 
-export const ConfirmContext =
-  createContext<ConfirmContextValue | null>(
-    null
-  );
+export const ConfirmContext = createContext<ConfirmContextValue | null>(null);

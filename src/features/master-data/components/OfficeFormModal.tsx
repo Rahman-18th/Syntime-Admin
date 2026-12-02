@@ -1,25 +1,16 @@
-import {
-  useState,
-} from 'react';
+import { useState } from "react";
 
-import {
-  X,
-} from 'lucide-react';
+import { X } from "lucide-react";
 
-import type {
-  Company,
-  Office,
-  OfficePayload,
-} from '../types/master-data.types';
+import type { Company, Office, OfficePayload } from "../types/master-data.types";
+import { useSystemConfig } from "../../settings/context/useSystemConfig";
 
 interface Props {
   office?: Office | null;
   companies: Company[];
   isSubmitting: boolean;
   onClose: () => void;
-  onSubmit: (
-    payload: OfficePayload,
-  ) => Promise<void>;
+  onSubmit: (payload: OfficePayload) => Promise<void>;
 }
 
 export default function OfficeFormModal({
@@ -29,48 +20,26 @@ export default function OfficeFormModal({
   onClose,
   onSubmit,
 }: Props) {
-  const [
-    companyId,
-    setCompanyId,
-  ] =
-    useState(
-      office?.companyId ?? '',
-    );
+  const { systemConfig } = useSystemConfig();
 
-  const [name, setName] =
-    useState(
-      office?.name ?? '',
-    );
+  const [companyId, setCompanyId] = useState(
+    office?.companyId ?? systemConfig.default_company_id ?? ""
+  );
 
-  const [address, setAddress] =
-    useState(
-      office?.address ?? '',
-    );
+  const [name, setName] = useState(office?.name ?? "");
 
-  const [latitude, setLatitude] =
-    useState(
-      office?.latitude?.toString() ??
-        '',
-    );
+  const [address, setAddress] = useState(office?.address ?? "");
 
-  const [longitude, setLongitude] =
-    useState(
-      office?.longitude?.toString() ??
-        '',
-    );
+  const [latitude, setLatitude] = useState(office?.latitude?.toString() ?? "");
 
-  const [
-    allowedRadiusMeters,
-    setAllowedRadiusMeters,
-  ] =
-    useState(
-      office?.allowedRadiusMeters
-        ?.toString() ?? '150',
-    );
+  const [longitude, setLongitude] = useState(office?.longitude?.toString() ?? "");
 
-  async function handleSubmit(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
+  const [allowedRadiusMeters, setAllowedRadiusMeters] = useState(
+    office?.allowedRadiusMeters?.toString() ??
+      (systemConfig.default_attendance_radius || "150")
+  );
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     await onSubmit({
@@ -81,88 +50,51 @@ export default function OfficeFormModal({
         address: address.trim(),
       }),
 
-      ...(latitude !== '' && {
-        latitude:
-          Number(latitude),
+      ...(latitude !== "" && {
+        latitude: Number(latitude),
       }),
 
-      ...(longitude !== '' && {
-        longitude:
-          Number(longitude),
+      ...(longitude !== "" && {
+        longitude: Number(longitude),
       }),
 
-      ...(allowedRadiusMeters !== '' && {
-        allowedRadiusMeters:
-          Number(
-            allowedRadiusMeters,
-          ),
+      ...(allowedRadiusMeters !== "" && {
+        allowedRadiusMeters: Number(allowedRadiusMeters),
       }),
     });
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      onMouseDown={onClose}
-    >
-      <div
-        className="modal-card"
-        onMouseDown={(event) =>
-          event.stopPropagation()
-        }
-      >
+    <div className="modal-backdrop" onMouseDown={onClose}>
+      <div className="modal-card" onMouseDown={(event) => event.stopPropagation()}>
         <div className="modal-header">
           <div>
-            <p className="page-eyebrow">
-              Master Data
-            </p>
+            <p className="page-eyebrow">Master Data</p>
 
-            <h2>
-              {office
-                ? 'Edit Office'
-                : 'New Office'}
-            </h2>
+            <h2>{office ? "Edit Office" : "New Office"}</h2>
           </div>
 
-          <button
-            type="button"
-            className="icon-button"
-            onClick={onClose}
-          >
+          <button type="button" className="icon-button" onClick={onClose}>
             <X size={18} />
           </button>
         </div>
 
-        <form
-          className="form-stack"
-          onSubmit={handleSubmit}
-        >
+        <form className="form-stack" onSubmit={handleSubmit}>
           <label className="form-field">
             <span>Company</span>
 
             <select
               value={companyId}
-              onChange={(event) =>
-                setCompanyId(
-                  event.target.value,
-                )
-              }
+              onChange={(event) => setCompanyId(event.target.value)}
               required
             >
-              <option value="">
-                Select company
-              </option>
+              <option value="">Select company</option>
 
-              {companies.map(
-                (company) => (
-                  <option
-                    key={company.id}
-                    value={company.id}
-                  >
-                    {company.name}
-                  </option>
-                ),
-              )}
+              {companies.map((company) => (
+                <option key={company.id} value={company.id}>
+                  {company.name}
+                </option>
+              ))}
             </select>
           </label>
 
@@ -171,11 +103,7 @@ export default function OfficeFormModal({
 
             <input
               value={name}
-              onChange={(event) =>
-                setName(
-                  event.target.value,
-                )
-              }
+              onChange={(event) => setName(event.target.value)}
               required
             />
           </label>
@@ -185,11 +113,7 @@ export default function OfficeFormModal({
 
             <input
               value={address}
-              onChange={(event) =>
-                setAddress(
-                  event.target.value,
-                )
-              }
+              onChange={(event) => setAddress(event.target.value)}
             />
           </label>
 
@@ -201,11 +125,7 @@ export default function OfficeFormModal({
                 type="number"
                 step="any"
                 value={latitude}
-                onChange={(event) =>
-                  setLatitude(
-                    event.target.value,
-                  )
-                }
+                onChange={(event) => setLatitude(event.target.value)}
               />
             </label>
 
@@ -216,51 +136,29 @@ export default function OfficeFormModal({
                 type="number"
                 step="any"
                 value={longitude}
-                onChange={(event) =>
-                  setLongitude(
-                    event.target.value,
-                  )
-                }
+                onChange={(event) => setLongitude(event.target.value)}
               />
             </label>
           </div>
 
           <label className="form-field">
-            <span>
-              Allowed Radius (Meters)
-            </span>
+            <span>Allowed Radius (Meters)</span>
 
             <input
               type="number"
               min="1"
-              value={
-                allowedRadiusMeters
-              }
-              onChange={(event) =>
-                setAllowedRadiusMeters(
-                  event.target.value,
-                )
-              }
+              value={allowedRadiusMeters}
+              onChange={(event) => setAllowedRadiusMeters(event.target.value)}
             />
           </label>
 
           <div className="modal-footer">
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={onClose}
-            >
+            <button type="button" className="secondary-button" onClick={onClose}>
               Cancel
             </button>
 
-            <button
-              type="submit"
-              className="primary-button"
-              disabled={isSubmitting}
-            >
-              {isSubmitting
-                ? 'Saving...'
-                : 'Save Office'}
+            <button type="submit" className="primary-button" disabled={isSubmitting}>
+              {isSubmitting ? "Saving..." : "Save Office"}
             </button>
           </div>
         </form>

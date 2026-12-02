@@ -1,21 +1,17 @@
-import api from '../../../api/axios';
+import api from "../../../api/axios";
 
 import type {
   AuditLogListResponse,
   AuditLogPaginatedResult,
   AuditLogQueryParams,
-} from '../types/audit-log.types';
+} from "../types/audit-log.types";
 
 export async function getAuditLogs(
-  params: AuditLogQueryParams,
+  params: AuditLogQueryParams
 ): Promise<AuditLogPaginatedResult> {
-  const response =
-    await api.get<AuditLogListResponse>(
-      '/audit-logs',
-      {
-        params,
-      },
-    );
+  const response = await api.get<AuditLogListResponse>("/audit-logs", {
+    params,
+  });
 
   return {
     data: response.data.data,

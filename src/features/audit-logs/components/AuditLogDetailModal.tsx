@@ -1,10 +1,6 @@
-import {
-  X,
-} from 'lucide-react';
+import { X } from "lucide-react";
 
-import type {
-  AuditLog,
-} from '../types/audit-log.types';
+import type { AuditLog } from "../types/audit-log.types";
 
 interface AuditLogDetailModalProps {
   auditLog: AuditLog;
@@ -17,48 +13,41 @@ export default function AuditLogDetailModal({
 }: AuditLogDetailModalProps) {
   const employee = auditLog.actor?.employee;
   const actorName = employee
-    ? [employee.firstName, employee.lastName].filter(Boolean).join(' ')
-    : auditLog.actor?.email ?? 'System';
+    ? [employee.firstName, employee.lastName].filter(Boolean).join(" ")
+    : (auditLog.actor?.email ?? "System");
 
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
-      <div
-        className="modal-card"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
+      <div className="modal-card" onMouseDown={(event) => event.stopPropagation()}>
         <div className="modal-header">
           <div>
             <p className="page-eyebrow">Security</p>
             <h2>Audit Log Details</h2>
           </div>
-          <button
-            type="button"
-            className="icon-button"
-            onClick={onClose}
-          >
+          <button type="button" className="icon-button" onClick={onClose}>
             <X size={18} />
           </button>
         </div>
 
         <div className="audit-detail-grid">
           <AuditField label="Actor" value={actorName} />
-          <AuditField label="Email" value={auditLog.actor?.email ?? 'System'} />
+          <AuditField label="Email" value={auditLog.actor?.email ?? "System"} />
           <AuditField label="Action" value={auditLog.action} />
           <AuditField label="Entity" value={auditLog.entityType} />
-          <AuditField label="Entity ID" value={auditLog.entityId ?? '-'} />
-          <AuditField label="IP Address" value={auditLog.ipAddress ?? '-'} />
+          <AuditField label="Entity ID" value={auditLog.entityId ?? "-"} />
+          <AuditField label="IP Address" value={auditLog.ipAddress ?? "-"} />
           <AuditField
             label="Created At"
-            value={new Intl.DateTimeFormat('en-ID', {
-              day: '2-digit',
-              month: 'long',
-              year: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-              second: '2-digit',
+            value={new Intl.DateTimeFormat("en-ID", {
+              day: "2-digit",
+              month: "long",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
             }).format(new Date(auditLog.createdAt))}
           />
-          <AuditField label="User Agent" value={auditLog.userAgent ?? '-'} />
+          <AuditField label="User Agent" value={auditLog.userAgent ?? "-"} />
         </div>
 
         <div className="audit-description">
@@ -71,7 +60,7 @@ export default function AuditLogDetailModal({
           <pre>
             {auditLog.metadata
               ? JSON.stringify(auditLog.metadata, null, 2)
-              : 'No metadata'}
+              : "No metadata"}
           </pre>
         </div>
       </div>
@@ -79,13 +68,7 @@ export default function AuditLogDetailModal({
   );
 }
 
-function AuditField({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function AuditField({ label, value }: { label: string; value: string }) {
   return (
     <div className="audit-detail-field">
       <span>{label}</span>

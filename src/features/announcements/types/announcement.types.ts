@@ -1,7 +1,4 @@
-export type AnnouncementPriority =
-  | 'normal'
-  | 'important'
-  | 'urgent';
+export type AnnouncementPriority = "normal" | "important" | "urgent";
 
 export interface Announcement {
   id: string;

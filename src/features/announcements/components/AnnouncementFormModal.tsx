@@ -1,31 +1,25 @@
-import {
-  useState
-} from 'react';
+import { useState } from "react";
 
-import {
-  X,
-} from 'lucide-react';
+import { X } from "lucide-react";
 
 import type {
   Announcement,
   AnnouncementFormPayload,
   AnnouncementPriority,
-} from '../types/announcement.types';
+} from "../types/announcement.types";
 
 interface AnnouncementFormModalProps {
   open: boolean;
   announcement?: Announcement | null;
   isSubmitting: boolean;
   onClose: () => void;
-  onSubmit: (
-    payload: AnnouncementFormPayload,
-  ) => Promise<void>;
+  onSubmit: (payload: AnnouncementFormPayload) => Promise<void>;
 }
 
 const initialForm: AnnouncementFormPayload = {
-  title: '',
-  message: '',
-  priority: 'normal',
+  title: "",
+  message: "",
+  priority: "normal",
   isPublished: false,
 };
 
@@ -36,8 +30,7 @@ export default function AnnouncementFormModal({
   onClose,
   onSubmit,
 }: AnnouncementFormModalProps) {
-  const [form, setForm] =
-  useState<AnnouncementFormPayload>(() => {
+  const [form, setForm] = useState<AnnouncementFormPayload>(() => {
     if (announcement) {
       return {
         title: announcement.title,
@@ -50,15 +43,11 @@ export default function AnnouncementFormModal({
     return initialForm;
   });
 
-
-
   if (!open) {
     return null;
   }
 
-  async function handleSubmit(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     await onSubmit({
@@ -70,47 +59,23 @@ export default function AnnouncementFormModal({
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      onMouseDown={onClose}
-    >
-      <div
-        className="modal-card"
-        onMouseDown={(event) =>
-          event.stopPropagation()
-        }
-      >
+    <div className="modal-backdrop" onMouseDown={onClose}>
+      <div className="modal-card" onMouseDown={(event) => event.stopPropagation()}>
         <div className="modal-header">
           <div>
-            <p className="page-eyebrow">
-              Communication
-            </p>
+            <p className="page-eyebrow">Communication</p>
 
-            <h2>
-              {announcement
-                ? 'Edit Announcement'
-                : 'New Announcement'}
-            </h2>
+            <h2>{announcement ? "Edit Announcement" : "New Announcement"}</h2>
 
-            <p>
-              Create an announcement for
-              SynTime employees.
-            </p>
+            <p>Create an announcement for SynTime employees.</p>
           </div>
 
-          <button
-            type="button"
-            className="icon-button"
-            onClick={onClose}
-          >
+          <button type="button" className="icon-button" onClick={onClose}>
             <X size={18} />
           </button>
         </div>
 
-        <form
-          className="form-stack"
-          onSubmit={handleSubmit}
-        >
+        <form className="form-stack" onSubmit={handleSubmit}>
           <label className="form-field">
             <span>Title</span>
 
@@ -119,8 +84,7 @@ export default function AnnouncementFormModal({
               onChange={(event) =>
                 setForm((current) => ({
                   ...current,
-                  title:
-                    event.target.value,
+                  title: event.target.value,
                 }))
               }
               placeholder="e.g. Monthly Office Meeting"
@@ -136,8 +100,7 @@ export default function AnnouncementFormModal({
               onChange={(event) =>
                 setForm((current) => ({
                   ...current,
-                  message:
-                    event.target.value,
+                  message: event.target.value,
                 }))
               }
               placeholder="Write the announcement message..."
@@ -155,45 +118,31 @@ export default function AnnouncementFormModal({
                 onChange={(event) =>
                   setForm((current) => ({
                     ...current,
-                    priority:
-                      event.target
-                        .value as AnnouncementPriority,
+                    priority: event.target.value as AnnouncementPriority,
                   }))
                 }
               >
-                <option value="normal">
-                  Normal
-                </option>
+                <option value="normal">Normal</option>
 
-                <option value="important">
-                  Important
-                </option>
+                <option value="important">Important</option>
 
-                <option value="urgent">
-                  Urgent
-                </option>
+                <option value="urgent">Urgent</option>
               </select>
             </label>
 
             <label className="publish-field">
               <input
                 type="checkbox"
-                checked={
-                  form.isPublished
-                }
+                checked={form.isPublished}
                 onChange={(event) =>
                   setForm((current) => ({
                     ...current,
-                    isPublished:
-                      event.target
-                        .checked,
+                    isPublished: event.target.checked,
                   }))
                 }
               />
 
-              <span>
-                Publish immediately
-              </span>
+              <span>Publish immediately</span>
             </label>
           </div>
 
@@ -207,16 +156,12 @@ export default function AnnouncementFormModal({
               Cancel
             </button>
 
-            <button
-              type="submit"
-              className="primary-button"
-              disabled={isSubmitting}
-            >
+            <button type="submit" className="primary-button" disabled={isSubmitting}>
               {isSubmitting
-                ? 'Saving...'
+                ? "Saving..."
                 : announcement
-                  ? 'Save Changes'
-                  : 'Create Announcement'}
+                  ? "Save Changes"
+                  : "Create Announcement"}
             </button>
           </div>
         </form>

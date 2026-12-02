@@ -60,6 +60,13 @@ export interface RecentRequest {
   submittedAt: string;
 }
 
+export interface AttendanceTrendDay {
+  date: string;
+  present: number;
+  late: number;
+  leave: number;
+}
+
 export interface AdminDashboard {
   period: AdminDashboardPeriod;
 
@@ -72,6 +79,8 @@ export interface AdminDashboard {
   payroll: AdminDashboardPayroll;
 
   announcements: AdminDashboardAnnouncements;
+
+  attendanceTrends?: AttendanceTrendDay[];
 
   recentAttendance: RecentAttendance[];
 

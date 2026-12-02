@@ -1,33 +1,24 @@
-import {
-  useEffect,
-  useState,
-} from 'react';
+import { useEffect, useState } from "react";
 
-import axios from 'axios';
+import axios from "axios";
 
-import {
-  LoaderCircle,
-  X,
-} from 'lucide-react';
+import { LoaderCircle, X } from "lucide-react";
 
-import {
-  getCompanies,
-  getDepartments,
-  getOffices,
-} from '../api/master-data.api';
+import { getCompanies, getDepartments, getOffices } from "../api/master-data.api";
 
 import type {
   CreateEmployeePayload,
   Employee,
   UpdateEmployeePayload,
   WorkType,
-} from '../types/employee.types';
+} from "../types/employee.types";
 
 import type {
   CompanyOption,
   DepartmentOption,
   OfficeOption,
-} from '../types/master-data.types';
+} from "../types/master-data.types";
+import { useSystemConfig } from "../../settings/context/useSystemConfig";
 
 interface EmployeeFormModalProps {
   employee?: Employee | null;
@@ -36,11 +27,7 @@ interface EmployeeFormModalProps {
 
   onClose: () => void;
 
-  onSubmit: (
-    payload:
-      | CreateEmployeePayload
-      | UpdateEmployeePayload,
-  ) => Promise<void>;
+  onSubmit: (payload: CreateEmployeePayload | UpdateEmployeePayload) => Promise<void>;
 }
 
 interface FormState {
@@ -57,7 +44,7 @@ interface FormState {
   phone: string;
 
   position: string;
-  workType: WorkType | '';
+  workType: WorkType | "";
 
   joinDate: string;
 }
@@ -68,79 +55,42 @@ export default function EmployeeFormModal({
   onClose,
   onSubmit,
 }: EmployeeFormModalProps) {
-  const editing =
-    employee != null;
+  const editing = employee != null;
+  const { systemConfig } = useSystemConfig();
 
-  const [form, setForm] =
-    useState<FormState>(() => ({
-      companyId:
-        employee?.companyId ?? '',
+  const [form, setForm] = useState<FormState>(() => ({
+    companyId: employee?.companyId ?? systemConfig.default_company_id ?? "",
 
-      departmentId:
-        employee?.departmentId ?? '',
+    departmentId: employee?.departmentId ?? "",
 
-      officeId:
-        employee?.officeId ?? '',
+    officeId: employee?.officeId ?? systemConfig.default_office_id ?? "",
 
-      employeeNumber:
-        employee?.employeeNumber ?? '',
+    employeeNumber: employee?.employeeNumber ?? "",
 
-      firstName:
-        employee?.firstName ?? '',
+    firstName: employee?.firstName ?? "",
 
-      lastName:
-        employee?.lastName ?? '',
+    lastName: employee?.lastName ?? "",
 
-      email:
-        employee?.email ?? '',
+    email: employee?.email ?? "",
 
-      phone:
-        employee?.phone ?? '',
+    phone: employee?.phone ?? "",
 
-      position:
-        employee?.position ?? '',
+    position: employee?.position ?? "",
 
-      workType:
-        employee?.workType ?? '',
+    workType: employee?.workType ?? "",
 
-      joinDate:
-        employee?.joinDate
-          ? employee.joinDate.slice(
-              0,
-              10,
-            )
-          : '',
-    }));
+    joinDate: employee?.joinDate ? employee.joinDate.slice(0, 10) : "",
+  }));
 
-  const [
-    companies,
-    setCompanies,
-  ] =
-    useState<CompanyOption[]>([]);
+  const [companies, setCompanies] = useState<CompanyOption[]>([]);
 
-  const [
-    departments,
-    setDepartments,
-  ] =
-    useState<DepartmentOption[]>([]);
+  const [departments, setDepartments] = useState<DepartmentOption[]>([]);
 
-  const [
-    offices,
-    setOffices,
-  ] =
-    useState<OfficeOption[]>([]);
+  const [offices, setOffices] = useState<OfficeOption[]>([]);
 
-  const [
-    isLoadingMasterData,
-    setIsLoadingMasterData,
-  ] =
-    useState(true);
+  const [isLoadingMasterData, setIsLoadingMasterData] = useState(true);
 
-  const [
-    masterDataError,
-    setMasterDataError,
-  ] =
-    useState<string | null>(null);
+  const [masterDataError, setMasterDataError] = useState<string | null>(null);
 
   /*
   |--------------------------------------------------------------------------
@@ -149,77 +99,55 @@ export default function EmployeeFormModal({
   */
 
   useEffect(() => {
-  const initialCompanyId =
-    employee?.companyId ?? '';
+    const initialCompanyId =
+      employee?.companyId ?? systemConfig.default_company_id ?? "";
 
-  async function loadInitialData() {
-    setIsLoadingMasterData(true);
-    setMasterDataError(null);
+    async function loadInitialData() {
+      setIsLoadingMasterData(true);
+      setMasterDataError(null);
 
-    try {
-      const companyData =
-        await getCompanies();
+      try {
+        const companyData = await getCompanies();
 
-      setCompanies(companyData);
+        setCompanies(companyData);
 
-      if (initialCompanyId) {
-        const [
-          departmentData,
-          officeData,
-        ] =
-          await Promise.all([
-            getDepartments(
-              initialCompanyId,
-            ),
+        if (initialCompanyId) {
+          const [departmentData, officeData] = await Promise.all([
+            getDepartments(initialCompanyId),
 
-            getOffices(
-              initialCompanyId,
-            ),
+            getOffices(initialCompanyId),
           ]);
 
-        setDepartments(
-          departmentData,
-        );
+          setDepartments(departmentData);
 
-        setOffices(
-          officeData,
+          setOffices(officeData);
+        }
+      } catch (error) {
+        setMasterDataError(
+          getErrorMessage(error, "Failed to load company, department, and office data.")
         );
+      } finally {
+        setIsLoadingMasterData(false);
       }
-    } catch (error) {
-      setMasterDataError(
-        getErrorMessage(
-          error,
-          'Failed to load company, department, and office data.',
-        ),
-      );
-    } finally {
-      setIsLoadingMasterData(
-        false,
-      );
     }
-  }
 
-  void loadInitialData();
-}, [employee?.companyId]);
+    void loadInitialData();
+  }, [employee?.companyId, systemConfig.default_company_id]);
   /*
   |--------------------------------------------------------------------------
   | Company Change
   |--------------------------------------------------------------------------
   */
 
-  async function handleCompanyChange(
-    companyId: string,
-  ) {
-    setForm(
-      (current) => ({
-        ...current,
+  async function handleCompanyChange(companyId: string) {
+    setForm((current) => ({
+      ...current,
 
-        companyId,
+      companyId,
 
-        departmentId: '',
-        officeId: '',
-      }),
-    );
+      departmentId: "",
+      officeId: "",
+    }));
 
     setDepartments([]);
     setOffices([]);
@@ -232,33 +160,20 @@ export default function EmployeeFormModal({
     setMasterDataError(null);
 
     try {
-      const [
-        departmentData,
-        officeData,
-      ] =
-        await Promise.all([
-          getDepartments(companyId),
-          getOffices(companyId),
-        ]);
+      const [departmentData, officeData] = await Promise.all([
+        getDepartments(companyId),
+        getOffices(companyId),
+      ]);
 
-      setDepartments(
-        departmentData,
-      );
+      setDepartments(departmentData);
 
-      setOffices(
-        officeData,
-      );
+      setOffices(officeData);
     } catch (error) {
       setMasterDataError(
-        getErrorMessage(
-          error,
-          'Failed to load departments and offices.',
-        ),
+        getErrorMessage(error, "Failed to load departments and offices.")
       );
     } finally {
-      setIsLoadingMasterData(
-        false,
-      );
+      setIsLoadingMasterData(false);
     }
   }
 
@@ -268,140 +183,95 @@ export default function EmployeeFormModal({
   |--------------------------------------------------------------------------
   */
 
-  async function handleSubmit(
-    event:
-      React.FormEvent<HTMLFormElement>,
-  ) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (
-      !form.companyId ||
-      !form.departmentId ||
-      !form.officeId
-    ) {
-      setMasterDataError(
-        'Company, department, and office are required.',
-      );
+    if (!form.companyId || !form.departmentId || !form.officeId) {
+      setMasterDataError("Company, department, and office are required.");
 
       return;
     }
 
     if (editing) {
-      const payload:
-        UpdateEmployeePayload = {
-          departmentId:
-            form.departmentId,
+      const payload: UpdateEmployeePayload = {
+        departmentId: form.departmentId,
 
-          officeId:
-            form.officeId,
+        officeId: form.officeId,
 
-          firstName:
-            form.firstName.trim(),
+        firstName: form.firstName.trim(),
 
-          lastName:
-            form.lastName.trim(),
+        lastName: form.lastName.trim(),
 
-          email:
-            form.email.trim(),
+        email: form.email.trim(),
 
-          phone:
-            form.phone.trim(),
+        phone: form.phone.trim(),
 
-          position:
-            form.position.trim(),
+        position: form.position.trim(),
 
-          ...(form.workType && {
-            workType:
-              form.workType,
-          }),
+        ...(form.workType && {
+          workType: form.workType,
+        }),
 
-          ...(form.joinDate && {
-            joinDate:
-              form.joinDate,
-          }),
-        };
+        ...(form.joinDate && {
+          joinDate: form.joinDate,
+        }),
+      };
 
       await onSubmit(payload);
 
       return;
     }
 
-    const payload:
-      CreateEmployeePayload = {
-        companyId:
-          form.companyId,
+    const payload: CreateEmployeePayload = {
+      companyId: form.companyId,
 
-        departmentId:
-          form.departmentId,
+      departmentId: form.departmentId,
 
-        officeId:
-          form.officeId,
+      officeId: form.officeId,
 
-        employeeNumber:
-          form.employeeNumber.trim(),
+      employeeNumber: form.employeeNumber.trim(),
 
-        firstName:
-          form.firstName.trim(),
+      firstName: form.firstName.trim(),
 
-        email:
-          form.email.trim(),
+      email: form.email.trim(),
 
-        ...(form.lastName.trim() && {
-          lastName:
-            form.lastName.trim(),
-        }),
+      ...(form.lastName.trim() && {
+        lastName: form.lastName.trim(),
+      }),
 
-        ...(form.phone.trim() && {
-          phone:
-            form.phone.trim(),
-        }),
+      ...(form.phone.trim() && {
+        phone: form.phone.trim(),
+      }),
 
-        ...(form.position.trim() && {
-          position:
-            form.position.trim(),
-        }),
+      ...(form.position.trim() && {
+        position: form.position.trim(),
+      }),
 
-        ...(form.workType && {
-          workType:
-            form.workType,
-        }),
+      ...(form.workType && {
+        workType: form.workType,
+      }),
 
-        ...(form.joinDate && {
-          joinDate:
-            form.joinDate,
-        }),
-      };
+      ...(form.joinDate && {
+        joinDate: form.joinDate,
+      }),
+    };
 
     await onSubmit(payload);
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      onMouseDown={onClose}
-    >
+    <div className="modal-backdrop" onMouseDown={onClose}>
       <div
         className="modal-card employee-modal"
-        onMouseDown={(event) =>
-          event.stopPropagation()
-        }
+        onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="modal-header">
           <div>
-            <p className="page-eyebrow">
-              Workforce
-            </p>
+            <p className="page-eyebrow">Workforce</p>
 
-            <h2>
-              {editing
-                ? 'Edit Employee'
-                : 'New Employee'}
-            </h2>
+            <h2>{editing ? "Edit Employee" : "New Employee"}</h2>
 
-            <p>
-              Manage employee identity
-              and work assignment.
-            </p>
+            <p>Manage employee identity and work assignment.</p>
           </div>
 
           <button
@@ -416,47 +286,27 @@ export default function EmployeeFormModal({
 
         {masterDataError && (
           <div className="error-banner">
-            <span>
-              {masterDataError}
-            </span>
+            <span>{masterDataError}</span>
 
-            <button
-              type="button"
-              onClick={() =>
-                setMasterDataError(
-                  null,
-                )
-              }
-            >
+            <button type="button" onClick={() => setMasterDataError(null)}>
               ×
             </button>
           </div>
         )}
 
-        <form
-          className="form-stack"
-          onSubmit={handleSubmit}
-        >
+        <form className="form-stack" onSubmit={handleSubmit}>
           <div className="form-grid">
             <label className="form-field">
-              <span>
-                Employee Number
-              </span>
+              <span>Employee Number</span>
 
               <input
-                value={
-                  form.employeeNumber
-                }
+                value={form.employeeNumber}
                 onChange={(event) =>
-                  setForm(
-                    (current) => ({
-                      ...current,
+                  setForm((current) => ({
+                    ...current,
 
-                      employeeNumber:
-                        event.target
-                          .value,
-                    }),
-                  )
+                    employeeNumber: event.target.value,
+                  }))
                 }
                 disabled={editing}
                 required={!editing}
@@ -468,31 +318,17 @@ export default function EmployeeFormModal({
 
               <select
                 value={form.companyId}
-                onChange={(event) =>
-                  void handleCompanyChange(
-                    event.target.value,
-                  )
-                }
-                disabled={
-                  editing ||
-                  isLoadingMasterData
-                }
+                onChange={(event) => void handleCompanyChange(event.target.value)}
+                disabled={editing || isLoadingMasterData}
                 required
               >
-                <option value="">
-                  Select company
-                </option>
+                <option value="">Select company</option>
 
-                {companies.map(
-                  (company) => (
-                    <option
-                      key={company.id}
-                      value={company.id}
-                    >
-                      {company.name}
-                    </option>
-                  ),
-                )}
+                {companies.map((company) => (
+                  <option key={company.id} value={company.id}>
+                    {company.name}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
@@ -504,15 +340,11 @@ export default function EmployeeFormModal({
               <input
                 value={form.firstName}
                 onChange={(event) =>
-                  setForm(
-                    (current) => ({
-                      ...current,
+                  setForm((current) => ({
+                    ...current,
 
-                      firstName:
-                        event.target
-                          .value,
-                    }),
-                  )
+                    firstName: event.target.value,
+                  }))
                 }
                 required
               />
@@ -524,15 +356,11 @@ export default function EmployeeFormModal({
               <input
                 value={form.lastName}
                 onChange={(event) =>
-                  setForm(
-                    (current) => ({
-                      ...current,
+                  setForm((current) => ({
+                    ...current,
 
-                      lastName:
-                        event.target
-                          .value,
-                    }),
-                  )
+                    lastName: event.target.value,
+                  }))
                 }
               />
             </label>
@@ -546,15 +374,11 @@ export default function EmployeeFormModal({
                 type="email"
                 value={form.email}
                 onChange={(event) =>
-                  setForm(
-                    (current) => ({
-                      ...current,
+                  setForm((current) => ({
+                    ...current,
 
-                      email:
-                        event.target
-                          .value,
-                    }),
-                  )
+                    email: event.target.value,
+                  }))
                 }
                 required
               />
@@ -566,15 +390,11 @@ export default function EmployeeFormModal({
               <input
                 value={form.phone}
                 onChange={(event) =>
-                  setForm(
-                    (current) => ({
-                      ...current,
+                  setForm((current) => ({
+                    ...current,
 
-                      phone:
-                        event.target
-                          .value,
-                    }),
-                  )
+                    phone: event.target.value,
+                  }))
                 }
               />
             </label>
@@ -582,51 +402,27 @@ export default function EmployeeFormModal({
 
           <div className="form-grid">
             <label className="form-field">
-              <span>
-                Department
-              </span>
+              <span>Department</span>
 
               <select
-                value={
-                  form.departmentId
-                }
+                value={form.departmentId}
                 onChange={(event) =>
-                  setForm(
-                    (current) => ({
-                      ...current,
+                  setForm((current) => ({
+                    ...current,
 
-                      departmentId:
-                        event.target
-                          .value,
-                    }),
-                  )
+                    departmentId: event.target.value,
+                  }))
                 }
-                disabled={
-                  !form.companyId ||
-                  isLoadingMasterData
-                }
+                disabled={!form.companyId || isLoadingMasterData}
                 required
               >
-                <option value="">
-                  Select department
-                </option>
+                <option value="">Select department</option>
 
-                {departments.map(
-                  (department) => (
-                    <option
-                      key={
-                        department.id
-                      }
-                      value={
-                        department.id
-                      }
-                    >
-                      {
-                        department.name
-                      }
-                    </option>
-                  ),
-                )}
+                {departments.map((department) => (
+                  <option key={department.id} value={department.id}>
+                    {department.name}
+                  </option>
+                ))}
               </select>
             </label>
 
@@ -636,39 +432,23 @@ export default function EmployeeFormModal({
               <select
                 value={form.officeId}
                 onChange={(event) =>
-                  setForm(
-                    (current) => ({
-                      ...current,
+                  setForm((current) => ({
+                    ...current,
 
-                      officeId:
-                        event.target
-                          .value,
-                    }),
-                  )
+                    officeId: event.target.value,
+                  }))
                 }
-                disabled={
-                  !form.companyId ||
-                  isLoadingMasterData
-                }
+                disabled={!form.companyId || isLoadingMasterData}
                 required
               >
-                <option value="">
-                  Select office
-                </option>
+                <option value="">Select office</option>
 
-                {offices.map(
-                  (office) => (
-                    <option
-                      key={office.id}
-                      value={office.id}
-                    >
-                      {office.name}
-                      {office.address
-                        ? ` - ${office.address}`
-                        : ''}
-                    </option>
-                  ),
-                )}
+                {offices.map((office) => (
+                  <option key={office.id} value={office.id}>
+                    {office.name}
+                    {office.address ? ` - ${office.address}` : ""}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
@@ -680,15 +460,11 @@ export default function EmployeeFormModal({
               <input
                 value={form.position}
                 onChange={(event) =>
-                  setForm(
-                    (current) => ({
-                      ...current,
+                  setForm((current) => ({
+                    ...current,
 
-                      position:
-                        event.target
-                          .value,
-                    }),
-                  )
+                    position: event.target.value,
+                  }))
                 }
               />
             </label>
@@ -699,38 +475,22 @@ export default function EmployeeFormModal({
               <select
                 value={form.workType}
                 onChange={(event) =>
-                  setForm(
-                    (current) => ({
-                      ...current,
+                  setForm((current) => ({
+                    ...current,
 
-                      workType:
-                        event.target
-                          .value as
-                          | WorkType
-                          | '',
-                    }),
-                  )
+                    workType: event.target.value as WorkType | "",
+                  }))
                 }
               >
-                <option value="">
-                  Select work type
-                </option>
+                <option value="">Select work type</option>
 
-                <option value="full_time">
-                  Full Time
-                </option>
+                <option value="full_time">Full Time</option>
 
-                <option value="part_time">
-                  Part Time
-                </option>
+                <option value="part_time">Part Time</option>
 
-                <option value="contract">
-                  Contract
-                </option>
+                <option value="contract">Contract</option>
 
-                <option value="internship">
-                  Internship
-                </option>
+                <option value="internship">Internship</option>
               </select>
             </label>
           </div>
@@ -742,25 +502,18 @@ export default function EmployeeFormModal({
               type="date"
               value={form.joinDate}
               onChange={(event) =>
-                setForm(
-                  (current) => ({
-                    ...current,
+                setForm((current) => ({
+                  ...current,
 
-                    joinDate:
-                      event.target.value,
-                  }),
-                )
+                  joinDate: event.target.value,
+                }))
               }
             />
           </label>
 
           {isLoadingMasterData && (
             <div className="master-data-loading">
-              <LoaderCircle
-                size={16}
-                className="spin"
-              />
-
+              <LoaderCircle size={16} className="spin" />
               Loading work assignment data...
             </div>
           )}
@@ -778,16 +531,13 @@ export default function EmployeeFormModal({
             <button
               type="submit"
               className="primary-button"
-              disabled={
-                isSubmitting ||
-                isLoadingMasterData
-              }
+              disabled={isSubmitting || isLoadingMasterData}
             >
               {isSubmitting
-                ? 'Saving...'
+                ? "Saving..."
                 : editing
-                  ? 'Save Changes'
-                  : 'Create Employee'}
+                  ? "Save Changes"
+                  : "Create Employee"}
             </button>
           </div>
         </form>
@@ -796,19 +546,9 @@ export default function EmployeeFormModal({
   );
 }
 
-function getErrorMessage(
-  error: unknown,
-  fallback: string,
-) {
-  if (
-    axios.isAxiosError(error)
-  ) {
-    return (
-      error.response
-        ?.data
-        ?.message ??
-      fallback
-    );
+function getErrorMessage(error: unknown, fallback: string) {
+  if (axios.isAxiosError(error)) {
+    return error.response?.data?.message ?? fallback;
   }
 
   return fallback;

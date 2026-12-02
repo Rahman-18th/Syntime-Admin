@@ -1,66 +1,35 @@
-import {
-  Banknote,
-  CalendarDays,
-  UserRound,
-  X,
-} from 'lucide-react';
+import { Banknote, CalendarDays, UserRound, X } from "lucide-react";
 
-import type {
-  Payslip,
-} from '../types/payslip.types';
+import type { Payslip } from "../types/payslip.types";
 
 interface Props {
   payslip: Payslip;
   onClose: () => void;
 }
 
-export default function PayslipDetailModal({
-  payslip,
-  onClose,
-}: Props) {
-  const fullName = [
-    payslip.employee.firstName,
-    payslip.employee.lastName,
-  ]
+export default function PayslipDetailModal({ payslip, onClose }: Props) {
+  const fullName = [payslip.employee.firstName, payslip.employee.lastName]
     .filter(Boolean)
-    .join(' ');
+    .join(" ");
 
-  const additionalIncome =
-    Number(payslip.totalIncome) -
-    Number(payslip.basicSalary);
+  const additionalIncome = Number(payslip.totalIncome) - Number(payslip.basicSalary);
 
   return (
-    <div
-      className="modal-backdrop"
-      onMouseDown={onClose}
-    >
+    <div className="modal-backdrop" onMouseDown={onClose}>
       <div
         className="modal-card payslip-detail-modal"
-        onMouseDown={(event) =>
-          event.stopPropagation()
-        }
+        onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="modal-header">
           <div>
-            <p className="page-eyebrow">
-              Payroll
-            </p>
+            <p className="page-eyebrow">Payroll</p>
 
-            <h2>
-              Payslip Details
-            </h2>
+            <h2>Payslip Details</h2>
 
-            <p>
-              Payroll summary for this
-              employee and period.
-            </p>
+            <p>Payroll summary for this employee and period.</p>
           </div>
 
-          <button
-            type="button"
-            className="icon-button"
-            onClick={onClose}
-          >
+          <button type="button" className="icon-button" onClick={onClose}>
             <X size={18} />
           </button>
         </div>
@@ -70,87 +39,58 @@ export default function PayslipDetailModal({
             icon={<UserRound size={18} />}
             label="Employee"
             value={fullName}
-            secondary={
-              payslip.employee.employeeNumber
-            }
+            secondary={payslip.employee.employeeNumber}
           />
 
           <DetailCard
             icon={<CalendarDays size={18} />}
             label="Period"
-            value={formatPeriod(
-              payslip.periodMonth,
-              payslip.periodYear,
-            )}
+            value={formatPeriod(payslip.periodMonth, payslip.periodYear)}
             secondary={`Payslip #${payslip.id}`}
           />
 
           <DetailCard
             icon={<Banknote size={18} />}
             label="Status"
-            value={
-              payslip.status === 'published'
-                ? 'Published'
-                : 'Draft'
-            }
+            value={payslip.status === "published" ? "Published" : "Draft"}
             secondary="Payroll status"
           />
         </div>
 
         <section className="request-detail-section">
-          <h3>
-            Income Summary
-          </h3>
+          <h3>Income Summary</h3>
 
           <div className="attendance-info-grid">
             <InfoItem
               label="Basic Salary"
-              value={formatCurrency(
-                payslip.basicSalary,
-              )}
+              value={formatCurrency(payslip.basicSalary)}
             />
 
             <InfoItem
               label="Additional Income"
-              value={formatCurrency(
-                additionalIncome,
-              )}
+              value={formatCurrency(additionalIncome)}
             />
 
             <InfoItem
               label="Total Income"
-              value={formatCurrency(
-                payslip.totalIncome,
-              )}
+              value={formatCurrency(payslip.totalIncome)}
             />
 
             <InfoItem
               label="Total Deduction"
-              value={formatCurrency(
-                payslip.totalDeduction,
-              )}
+              value={formatCurrency(payslip.totalDeduction)}
             />
           </div>
         </section>
 
         <div className="payslip-take-home">
-          <span>
-            Take Home Pay
-          </span>
+          <span>Take Home Pay</span>
 
-          <strong>
-            {formatCurrency(
-              payslip.takeHomePay,
-            )}
-          </strong>
+          <strong>{formatCurrency(payslip.takeHomePay)}</strong>
         </div>
 
         <div className="modal-footer">
-          <button
-            type="button"
-            className="primary-button"
-            onClick={onClose}
-          >
+          <button type="button" className="primary-button" onClick={onClose}>
             Close
           </button>
         </div>
@@ -172,9 +112,7 @@ function DetailCard({
 }) {
   return (
     <div className="request-detail-card">
-      <div className="attendance-detail-icon">
-        {icon}
-      </div>
+      <div className="attendance-detail-icon">{icon}</div>
 
       <div>
         <span>{label}</span>
@@ -185,13 +123,7 @@ function DetailCard({
   );
 }
 
-function InfoItem({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function InfoItem({ label, value }: { label: string; value: string }) {
   return (
     <div className="attendance-info-item">
       <span>{label}</span>
@@ -200,30 +132,17 @@ function InfoItem({
   );
 }
 
-function formatCurrency(
-  value: string | number,
-) {
-  return new Intl.NumberFormat(
-    'id-ID',
-    {
-      style: 'currency',
-      currency: 'IDR',
-      maximumFractionDigits: 0,
-    },
-  ).format(Number(value));
+function formatCurrency(value: string | number) {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(Number(value));
 }
 
-function formatPeriod(
-  month: number,
-  year: number,
-) {
-  return new Intl.DateTimeFormat(
-    'en-ID',
-    {
-      month: 'long',
-      year: 'numeric',
-    },
-  ).format(
-    new Date(year, month - 1, 1),
-  );
+function formatPeriod(month: number, year: number) {
+  return new Intl.DateTimeFormat("en-ID", {
+    month: "long",
+    year: "numeric",
+  }).format(new Date(year, month - 1, 1));
 }

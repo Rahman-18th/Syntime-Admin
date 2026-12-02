@@ -1,7 +1,4 @@
-export type AttendanceStatus =
-  | 'present'
-  | 'late'
-  | string;
+export type AttendanceStatus = "present" | "late" | string;
 
 export interface AttendanceEmployee {
   id: string;
@@ -93,7 +90,7 @@ export interface AttendanceQueryParams {
   page?: number;
   limit?: number;
   search?: string;
-  status?: 'present' | 'late';
+  status?: "present" | "late";
   date?: string;
 }
 

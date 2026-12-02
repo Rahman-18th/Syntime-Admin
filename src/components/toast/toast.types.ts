@@ -1,8 +1,4 @@
-export type ToastType =
-  | "success"
-  | "error"
-  | "info"
-  | "warning";
+export type ToastType = "success" | "error" | "info" | "warning";
 
 export interface ToastItem {
   id: string;
@@ -12,7 +8,5 @@ export interface ToastItem {
 }
 
 export interface ToastContextValue {
-  showToast: (
-    toast: Omit<ToastItem, "id">
-  ) => void;
+  showToast: (toast: Omit<ToastItem, "id">) => void;
 }

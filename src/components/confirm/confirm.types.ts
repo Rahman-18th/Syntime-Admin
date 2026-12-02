@@ -1,6 +1,4 @@
-export type ConfirmTone =
-  | "default"
-  | "danger";
+export type ConfirmTone = "default" | "danger";
 
 export interface ConfirmOptions {
   title: string;
@@ -11,7 +9,5 @@ export interface ConfirmOptions {
 }
 
 export interface ConfirmContextValue {
-  confirm: (
-    options: ConfirmOptions
-  ) => Promise<boolean>;
+  confirm: (options: ConfirmOptions) => Promise<boolean>;
 }

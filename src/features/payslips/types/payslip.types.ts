@@ -1,6 +1,4 @@
-export type PayslipStatus =
-  | 'draft'
-  | 'published';
+export type PayslipStatus = "draft" | "published";
 
 export interface PayslipEmployee {
   id: string;

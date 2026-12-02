@@ -1,294 +1,170 @@
-import {
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import axios from 'axios';
+import axios from "axios";
 
-import {
-  Bell,
-  BellRing,
-  Mail,
-  MailOpen,
-  Plus,
-  RefreshCw,
-  Search,
-} from 'lucide-react';
+import { Bell, BellRing, Mail, MailOpen, Plus, RefreshCw, Search } from "lucide-react";
 
-import {
-  getEmployees,
-} from '../../employees/api/employee.api';
+import { getEmployees } from "../../employees/api/employee.api";
 
-import type {
-  Employee,
-} from '../../employees/types/employee.types';
+import type { Employee } from "../../employees/types/employee.types";
 
-import {
-  createNotification,
-  getNotifications,
-} from '../api/notification.api';
+import { createNotification, getNotifications } from "../api/notification.api";
 
-import NotificationFormModal
-  from '../components/NotificationFormModal';
+import NotificationFormModal from "../components/NotificationFormModal";
 
-import NotificationTable
-  from '../components/NotificationTable';
+import NotificationTable from "../components/NotificationTable";
 
 import type {
   AdminNotification,
   CreateNotificationPayload,
-} from '../types/notification.types';
+} from "../types/notification.types";
 
-import {
-  useToast,
-} from '../../../components/toast/useToast';
+import { useToast } from "../../../components/toast/useToast";
+import { useAuth } from "../../auth/context/useAuth";
 
-type ReadFilter =
-  | 'all'
-  | 'read'
-  | 'unread';
+type ReadFilter = "all" | "read" | "unread";
 
 type TypeFilter =
-  | 'all'
-  | 'request_review'
-  | 'manual'
-  | 'schedule'
-  | 'information'
-  | 'warning'
-  | 'payroll';
+  | "all"
+  | "request_review"
+  | "manual"
+  | "schedule"
+  | "information"
+  | "warning"
+  | "payroll";
 
 export default function NotificationPage() {
-  const { showToast } =
-    useToast();
+  const { showToast } = useToast();
+  const { hasPermission } = useAuth();
+  const canCreateNotification = hasPermission("notifications.create");
 
-  const [
-    notifications,
-    setNotifications,
-  ] =
-    useState<AdminNotification[]>([]);
+  const [notifications, setNotifications] = useState<AdminNotification[]>([]);
 
-  const [
-    employees,
-    setEmployees,
-  ] =
-    useState<Employee[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
 
-  const [search, setSearch] =
-    useState('');
+  const [search, setSearch] = useState("");
 
-  const [
-    readFilter,
-    setReadFilter,
-  ] =
-    useState<ReadFilter>('all');
+  const [readFilter, setReadFilter] = useState<ReadFilter>("all");
 
-  const [
-    typeFilter,
-    setTypeFilter,
-  ] =
-    useState<TypeFilter>('all');
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
 
-  const [isLoading, setIsLoading] =
-    useState(true);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const [
-    isSubmitting,
-    setIsSubmitting,
-  ] =
-    useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [
-    modalOpen,
-    setModalOpen,
-  ] =
-    useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
 
-  const [error, setError] =
-    useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    void loadData();
-  }, []);
-
-  async function loadData() {
+  const loadData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
 
     try {
-      const [
-        notificationData,
-        employeeData,
-      ] =
-        await Promise.all([
-          getNotifications(),
-          getEmployees(),
-        ]);
+      const [notificationData, employeeData] = await Promise.all([
+        getNotifications(),
+        canCreateNotification || hasPermission("employees.view")
+          ? getEmployees()
+          : Promise.resolve([]),
+      ]);
 
-      setNotifications(
-        notificationData,
-      );
+      setNotifications(notificationData);
 
-      setEmployees(
-        employeeData,
-      );
+      setEmployees(employeeData);
     } catch (error) {
-      setError(
-        getErrorMessage(
-          error,
-          'Failed to load notifications.',
-        ),
-      );
+      setError(getErrorMessage(error, "Failed to load notifications."));
     } finally {
       setIsLoading(false);
     }
-  }
+  }, [canCreateNotification, hasPermission]);
 
-  const filteredNotifications =
-    useMemo(() => {
-      const query =
-        search
-          .trim()
-          .toLowerCase();
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadData();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadData]);
 
-      return notifications.filter(
-        (item) => {
-          const employeeName = [
-            item.employee.firstName,
-            item.employee.lastName,
-          ]
-            .filter(Boolean)
-            .join(' ')
-            .toLowerCase();
+  const filteredNotifications = useMemo(() => {
+    const query = search.trim().toLowerCase();
 
-          const matchesSearch =
-            !query ||
-            employeeName.includes(query) ||
-            item.employee.employeeNumber
-              .toLowerCase()
-              .includes(query) ||
-            item.title
-              .toLowerCase()
-              .includes(query) ||
-            item.message
-              .toLowerCase()
-              .includes(query);
+    return notifications.filter((item) => {
+      const employeeName = [item.employee.firstName, item.employee.lastName]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
 
-          const matchesRead =
-            readFilter === 'all' ||
-            (readFilter === 'read' &&
-              item.isRead) ||
-            (readFilter === 'unread' &&
-              !item.isRead);
+      const matchesSearch =
+        !query ||
+        employeeName.includes(query) ||
+        item.employee.employeeNumber.toLowerCase().includes(query) ||
+        item.title.toLowerCase().includes(query) ||
+        item.message.toLowerCase().includes(query);
 
-          const matchesType =
-            typeFilter === 'all' ||
-            item.type === typeFilter;
+      const matchesRead =
+        readFilter === "all" ||
+        (readFilter === "read" && item.isRead) ||
+        (readFilter === "unread" && !item.isRead);
 
-          return (
-            matchesSearch &&
-            matchesRead &&
-            matchesType
-          );
-        },
-      );
-    }, [
-      notifications,
-      search,
-      readFilter,
-      typeFilter,
-    ]);
+      const matchesType = typeFilter === "all" || item.type === typeFilter;
 
-  async function handleCreate(
-    payload: CreateNotificationPayload,
-  ) {
+      return matchesSearch && matchesRead && matchesType;
+    });
+  }, [notifications, search, readFilter, typeFilter]);
+
+  async function handleCreate(payload: CreateNotificationPayload) {
     setIsSubmitting(true);
 
     try {
-      const employee =
-        employees.find(
-          (item) =>
-            item.id ===
-            payload.employeeId,
-        );
+      const employee = employees.find((item) => item.id === payload.employeeId);
 
-      await createNotification(
-        payload,
-      );
+      await createNotification(payload);
 
       setModalOpen(false);
 
       await loadData();
 
-      const employeeName =
-        employee
-          ? [
-              employee.firstName,
-              employee.lastName,
-            ]
-              .filter(Boolean)
-              .join(' ')
-          : 'employee';
+      const employeeName = employee
+        ? [employee.firstName, employee.lastName].filter(Boolean).join(" ")
+        : "employee";
 
       showToast({
-        type: 'success',
-        title: 'Notification sent',
+        type: "success",
+        title: "Notification sent",
         message: `Notification was sent to ${employeeName} successfully.`,
       });
     } catch (error) {
       showToast({
-        type: 'error',
-        title: 'Send failed',
-        message: getErrorMessage(
-          error,
-          'Failed to send notification.',
-        ),
+        type: "error",
+        title: "Send failed",
+        message: getErrorMessage(error, "Failed to send notification."),
       });
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  const unreadCount =
-    notifications.filter(
-      (item) => !item.isRead,
-    ).length;
+  const unreadCount = notifications.filter((item) => !item.isRead).length;
 
-  const readCount =
-    notifications.filter(
-      (item) => item.isRead,
-    ).length;
+  const readCount = notifications.filter((item) => item.isRead).length;
 
-  const manualCount =
-    notifications.filter(
-      (item) =>
-        item.type === 'manual',
-    ).length;
+  const manualCount = notifications.filter((item) => item.type === "manual").length;
 
   return (
     <div className="page-stack">
       <section className="page-heading">
         <div>
-          <p className="page-eyebrow">
-            Communication
-          </p>
+          <p className="page-eyebrow">Communication</p>
 
-          <h1>
-            Notifications
-          </h1>
+          <h1>Notifications</h1>
 
-          <p>
-            Monitor employee notifications
-            and send direct messages.
-          </p>
+          <p>Monitor employee notifications and send direct messages.</p>
         </div>
 
         <button
           type="button"
           className="primary-button button-with-icon"
-          onClick={() =>
-            setModalOpen(true)
-          }
+          onClick={() => setModalOpen(true)}
         >
           <Plus size={16} />
           Send Notification
@@ -298,36 +174,26 @@ export default function NotificationPage() {
       <section className="attendance-stat-grid">
         <NotificationStat
           label="Total"
-          value={
-            notifications.length
-          }
-          icon={
-            <Bell size={18} />
-          }
+          value={notifications.length}
+          icon={<Bell size={18} />}
         />
 
         <NotificationStat
           label="Unread"
           value={unreadCount}
-          icon={
-            <Mail size={18} />
-          }
+          icon={<Mail size={18} />}
         />
 
         <NotificationStat
           label="Read"
           value={readCount}
-          icon={
-            <MailOpen size={18} />
-          }
+          icon={<MailOpen size={18} />}
         />
 
         <NotificationStat
           label="Manual"
           value={manualCount}
-          icon={
-            <BellRing size={18} />
-          }
+          icon={<BellRing size={18} />}
         />
       </section>
 
@@ -335,12 +201,7 @@ export default function NotificationPage() {
         <div className="error-banner">
           <span>{error}</span>
 
-          <button
-            type="button"
-            onClick={() =>
-              setError(null)
-            }
-          >
+          <button type="button" onClick={() => setError(null)}>
             ×
           </button>
         </div>
@@ -353,11 +214,7 @@ export default function NotificationPage() {
 
             <input
               value={search}
-              onChange={(event) =>
-                setSearch(
-                  event.target.value,
-                )
-              }
+              onChange={(event) => setSearch(event.target.value)}
               placeholder="Search employee, title, or message..."
             />
           </div>
@@ -365,63 +222,33 @@ export default function NotificationPage() {
           <select
             className="attendance-filter"
             value={readFilter}
-            onChange={(event) =>
-              setReadFilter(
-                event.target
-                  .value as ReadFilter,
-              )
-            }
+            onChange={(event) => setReadFilter(event.target.value as ReadFilter)}
           >
-            <option value="all">
-              All Status
-            </option>
+            <option value="all">All Status</option>
 
-            <option value="unread">
-              Unread
-            </option>
+            <option value="unread">Unread</option>
 
-            <option value="read">
-              Read
-            </option>
+            <option value="read">Read</option>
           </select>
 
           <select
             className="attendance-filter"
             value={typeFilter}
-            onChange={(event) =>
-              setTypeFilter(
-                event.target
-                  .value as TypeFilter,
-              )
-            }
+            onChange={(event) => setTypeFilter(event.target.value as TypeFilter)}
           >
-            <option value="all">
-              All Types
-            </option>
+            <option value="all">All Types</option>
 
-            <option value="request_review">
-              Request Review
-            </option>
+            <option value="request_review">Request Review</option>
 
-            <option value="manual">
-              Manual
-            </option>
+            <option value="manual">Manual</option>
 
-            <option value="schedule">
-              Schedule
-            </option>
+            <option value="schedule">Schedule</option>
 
-            <option value="information">
-              Information
-            </option>
+            <option value="information">Information</option>
 
-            <option value="warning">
-              Warning
-            </option>
+            <option value="warning">Warning</option>
 
-            <option value="payroll">
-              Payroll
-            </option>
+            <option value="payroll">Payroll</option>
           </select>
 
           <button
@@ -430,15 +257,7 @@ export default function NotificationPage() {
             onClick={loadData}
             disabled={isLoading}
           >
-            <RefreshCw
-              size={15}
-              className={
-                isLoading
-                  ? 'spin'
-                  : ''
-              }
-            />
-
+            <RefreshCw size={15} className={isLoading ? "spin" : ""} />
             Refresh
           </button>
         </div>
@@ -448,16 +267,10 @@ export default function NotificationPage() {
             <div className="loading-state">
               <div className="spinner" />
 
-              <p>
-                Loading notifications...
-              </p>
+              <p>Loading notifications...</p>
             </div>
           ) : (
-            <NotificationTable
-              items={
-                filteredNotifications
-              }
-            />
+            <NotificationTable items={filteredNotifications} />
           )}
         </div>
       </section>
@@ -465,9 +278,7 @@ export default function NotificationPage() {
       {modalOpen && (
         <NotificationFormModal
           employees={employees}
-          isSubmitting={
-            isSubmitting
-          }
+          isSubmitting={isSubmitting}
           onClose={() => {
             if (!isSubmitting) {
               setModalOpen(false);
@@ -496,26 +307,14 @@ function NotificationStat({
         <strong>{value}</strong>
       </div>
 
-      <div className="mini-stat-icon">
-        {icon}
-      </div>
+      <div className="mini-stat-icon">{icon}</div>
     </article>
   );
 }
 
-function getErrorMessage(
-  error: unknown,
-  fallback: string,
-) {
-  if (
-    axios.isAxiosError(error)
-  ) {
-    return (
-      error.response
-        ?.data
-        ?.message ??
-      fallback
-    );
+function getErrorMessage(error: unknown, fallback: string) {
+  if (axios.isAxiosError(error)) {
+    return error.response?.data?.message ?? fallback;
   }
 
   return fallback;

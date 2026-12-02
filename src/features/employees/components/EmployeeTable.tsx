@@ -1,42 +1,29 @@
-import {
-  KeyRound,
-  Pencil,
-  Power,
-  PowerOff,
-  RefreshCw,
-  UserPlus,
-} from 'lucide-react';
+import { KeyRound, Pencil, Power, PowerOff, RefreshCw, UserPlus } from "lucide-react";
 
-import type {
-  Employee,
-} from '../types/employee.types';
+import type { Employee } from "../types/employee.types";
+
+import StatusBadge from "../../../components/common/StatusBadge";
 
 interface EmployeeTableProps {
   items: Employee[];
+  canUpdate?: boolean;
+  canManageAccount?: boolean;
 
-  onEdit: (
-    employee: Employee,
-  ) => void;
+  onEdit: (employee: Employee) => void;
 
-  onToggleStatus: (
-    employee: Employee,
-  ) => void;
+  onToggleStatus: (employee: Employee) => void;
 
-  onCreateAccount: (
-    employee: Employee,
-  ) => void;
+  onCreateAccount: (employee: Employee) => void;
 
-  onResetPassword: (
-    employee: Employee,
-  ) => void;
+  onResetPassword: (employee: Employee) => void;
 
-  onToggleAccountStatus: (
-    employee: Employee,
-  ) => void;
+  onToggleAccountStatus: (employee: Employee) => void;
 }
 
 export default function EmployeeTable({
   items,
+  canUpdate = true,
+  canManageAccount = true,
   onEdit,
   onToggleStatus,
   onCreateAccount,
@@ -46,18 +33,11 @@ export default function EmployeeTable({
   if (items.length === 0) {
     return (
       <div className="empty-state">
-        <div className="empty-state-icon">
-          👥
-        </div>
+        <div className="empty-state-icon">👥</div>
 
-        <h3>
-          No employees found
-        </h3>
+        <h3>No employees found</h3>
 
-        <p>
-          Try changing your search
-          or add a new employee.
-        </p>
+        <p>Try changing your search or add a new employee.</p>
       </div>
     );
   }
@@ -72,190 +52,124 @@ export default function EmployeeTable({
             <th>Position</th>
             <th>Employment</th>
             <th>Login Account</th>
-            <th className="table-action-column">
-              Actions
-            </th>
+            <th className="table-action-column">Actions</th>
           </tr>
         </thead>
 
         <tbody>
           {items.map((item) => {
-            const fullName = [
-              item.firstName,
-              item.lastName,
-            ]
-              .filter(Boolean)
-              .join(' ');
+            const fullName = [item.firstName, item.lastName].filter(Boolean).join(" ");
 
-            const employeeActive =
-              item.status === 'active';
+            const employeeActive = item.status === "active";
 
-            const account =
-              item.user;
+            const account = item.user;
 
             return (
               <tr key={item.id}>
                 <td>
                   <div className="employee-cell">
                     <div className="employee-avatar">
-                      {item.firstName
-                        .charAt(0)
-                        .toUpperCase()}
+                      {item.firstName.charAt(0).toUpperCase()}
                     </div>
 
                     <div className="employee-copy">
-                      <strong>
-                        {fullName}
-                      </strong>
+                      <strong>{fullName}</strong>
 
-                      <span>
-                        {item.employeeNumber}
-                      </span>
+                      <span>{item.employeeNumber}</span>
 
-                      <small>
-                        {item.email}
-                      </small>
+                      <small>{item.email}</small>
                     </div>
                   </div>
                 </td>
 
-                <td>
-                  {item.department?.name ??
-                    '-'}
-                </td>
+                <td>{item.department?.name ?? "-"}</td>
+
+                <td>{item.position ?? "-"}</td>
 
                 <td>
-                  {item.position ?? '-'}
-                </td>
-
-                <td>
-                  <span
-                    className={
-                      employeeActive
-                        ? 'status-badge status-published'
-                        : 'status-badge status-draft'
-                    }
-                  >
-                    {item.status}
-                  </span>
+                  <StatusBadge status={item.status} />
                 </td>
 
                 <td>
                   {!account ? (
-                    <span className="status-badge account-none">
-                      No Account
-                    </span>
-                  ) : account.isActive ? (
-                    <span className="status-badge status-published">
-                      Active
-                    </span>
+                    <StatusBadge status="neutral" label="No Account" />
                   ) : (
-                    <span className="status-badge account-disabled">
-                      Disabled
-                    </span>
+                    <StatusBadge
+                      status={account.isActive ? "active" : "inactive"}
+                      label={account.isActive ? "Active" : "Disabled"}
+                    />
                   )}
                 </td>
 
                 <td>
                   <div className="table-actions">
-                    <button
-                      type="button"
-                      className="table-action-button"
-                      onClick={() =>
-                        onEdit(item)
-                      }
-                      title="Edit employee"
-                    >
-                      <Pencil size={16} />
-                    </button>
-
-                    {!account ? (
+                    {canUpdate && (
                       <button
                         type="button"
-                        className="table-action-button account-create-button"
-                        onClick={() =>
-                          onCreateAccount(item)
-                        }
-                        title="Create login account"
+                        className="table-action-button"
+                        onClick={() => onEdit(item)}
+                        title="Edit employee"
                       >
-                        <UserPlus size={16} />
+                        <Pencil size={16} />
                       </button>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          className="table-action-button"
-                          onClick={() =>
-                            onResetPassword(
-                              item,
-                            )
-                          }
-                          title="Reset password"
-                        >
-                          <RefreshCw
-                            size={16}
-                          />
-                        </button>
-
-                        <button
-                          type="button"
-                          className={
-                            account.isActive
-                              ? 'table-action-button table-delete-button'
-                              : 'table-action-button account-create-button'
-                          }
-                          onClick={() =>
-                            onToggleAccountStatus(
-                              item,
-                            )
-                          }
-                          title={
-                            account.isActive
-                              ? 'Disable login'
-                              : 'Enable login'
-                          }
-                        >
-                          {account.isActive ? (
-                            <KeyRound
-                              size={16}
-                            />
-                          ) : (
-                            <Power
-                              size={16}
-                            />
-                          )}
-                        </button>
-                      </>
                     )}
 
-                    <button
-                      type="button"
-                      className={
-                        employeeActive
-                          ? 'table-action-button table-delete-button'
-                          : 'table-action-button'
-                      }
-                      onClick={() =>
-                        onToggleStatus(
-                          item,
-                        )
-                      }
-                      title={
-                        employeeActive
-                          ? 'Deactivate employee'
-                          : 'Activate employee'
-                      }
-                    >
-                      {employeeActive ? (
-                        <PowerOff
-                          size={16}
-                        />
+                    {canManageAccount &&
+                      (!account ? (
+                        <button
+                          type="button"
+                          className="table-action-button account-create-button"
+                          onClick={() => onCreateAccount(item)}
+                          title="Create login account"
+                        >
+                          <UserPlus size={16} />
+                        </button>
                       ) : (
-                        <Power
-                          size={16}
-                        />
-                      )}
-                    </button>
+                        <>
+                          <button
+                            type="button"
+                            className="table-action-button"
+                            onClick={() => onResetPassword(item)}
+                            title="Reset password"
+                          >
+                            <RefreshCw size={16} />
+                          </button>
+
+                          <button
+                            type="button"
+                            className={
+                              account.isActive
+                                ? "table-action-button table-delete-button"
+                                : "table-action-button account-create-button"
+                            }
+                            onClick={() => onToggleAccountStatus(item)}
+                            title={account.isActive ? "Disable login" : "Enable login"}
+                          >
+                            {account.isActive ? (
+                              <KeyRound size={16} />
+                            ) : (
+                              <Power size={16} />
+                            )}
+                          </button>
+                        </>
+                      ))}
+
+                    {canUpdate && (
+                      <button
+                        type="button"
+                        className={
+                          employeeActive
+                            ? "table-action-button table-delete-button"
+                            : "table-action-button"
+                        }
+                        onClick={() => onToggleStatus(item)}
+                        title={
+                          employeeActive ? "Deactivate employee" : "Activate employee"
+                        }
+                      >
+                        {employeeActive ? <PowerOff size={16} /> : <Power size={16} />}
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

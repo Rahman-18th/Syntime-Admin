@@ -1,7 +1,10 @@
-import { Clock, MapPin, UserRound, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Camera, Clock, MapPin, UserRound, X } from "lucide-react";
 
+import { fetchAttendancePhotoBlob } from "../api/attendances.api";
 import type { Attendance } from "../types/attendance.types";
 
+import { useAuth } from "../../auth/context/useAuth";
 import StatusBadge from "../../../components/common/StatusBadge";
 import Modal from "../../../components/common/Modal";
 import { formatDate, formatDateTime, formatShiftTime } from "../../../utils/formatters";
@@ -15,7 +18,68 @@ export default function AttendanceDetailModal({
   attendance,
   onClose,
 }: AttendanceDetailModalProps) {
+  const { user, hasPermission } = useAuth();
+  const [checkInPhotoUrl, setCheckInPhotoUrl] = useState<string | null>(null);
+  const [checkOutPhotoUrl, setCheckOutPhotoUrl] = useState<string | null>(null);
+
   const employee = attendance.schedule?.employee;
+
+  const isGlobalAdmin = user?.roles?.includes("admin") ?? false;
+  const isCompanyMatch =
+    isGlobalAdmin ||
+    !user?.companyId ||
+    (employee?.companyId != null &&
+      String(employee.companyId) === String(user.companyId));
+  const canViewPhotos = hasPermission("attendance.view") && isCompanyMatch;
+
+  useEffect(() => {
+    if (!canViewPhotos) {
+      return;
+    }
+
+    let active = true;
+    const createdUrls: string[] = [];
+
+    async function loadPhotos() {
+      if (attendance.checkInPhotoPath) {
+        try {
+          const blob = await fetchAttendancePhotoBlob(attendance.id, "check-in");
+          if (active) {
+            const url = URL.createObjectURL(blob);
+            createdUrls.push(url);
+            setCheckInPhotoUrl(url);
+          }
+        } catch {
+          if (active) setCheckInPhotoUrl(null);
+        }
+      }
+
+      if (attendance.checkOutPhotoPath) {
+        try {
+          const blob = await fetchAttendancePhotoBlob(attendance.id, "check-out");
+          if (active) {
+            const url = URL.createObjectURL(blob);
+            createdUrls.push(url);
+            setCheckOutPhotoUrl(url);
+          }
+        } catch {
+          if (active) setCheckOutPhotoUrl(null);
+        }
+      }
+    }
+
+    void loadPhotos();
+
+    return () => {
+      active = false;
+      createdUrls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [
+    attendance.id,
+    attendance.checkInPhotoPath,
+    attendance.checkOutPhotoPath,
+    canViewPhotos,
+  ]);
 
   const shift = attendance.schedule?.shift;
 
@@ -202,8 +266,69 @@ export default function AttendanceDetailModal({
                 attendance.scheduleId != null ? String(attendance.scheduleId) : "-"
               }
             />
+
+            <InfoItem
+              label="Device ID"
+              value={attendance.deviceId ?? "-"}
+            />
           </div>
         </div>
+
+        {canViewPhotos &&
+          (attendance.checkInPhotoPath || attendance.checkOutPhotoPath) && (
+            <div className="attendance-detail-section">
+              <h3 style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <Camera size={16} />
+                Selfie Verification
+              </h3>
+
+              <div className="attendance-info-grid">
+                <div className="attendance-info-item">
+                  <span>Check-in Selfie</span>
+                  {checkInPhotoUrl ? (
+                    <img
+                      src={checkInPhotoUrl}
+                      alt="Check-in selfie"
+                      style={{
+                        marginTop: "8px",
+                        width: "100%",
+                        maxHeight: "220px",
+                        objectFit: "cover",
+                        borderRadius: "10px",
+                        border: "1px solid #e3e9e6",
+                      }}
+                    />
+                  ) : (
+                    <strong>
+                      {attendance.checkInPhotoPath ? "Loading photo..." : "-"}
+                    </strong>
+                  )}
+                </div>
+
+                <div className="attendance-info-item">
+                  <span>Check-out Selfie</span>
+                  {checkOutPhotoUrl ? (
+                    <img
+                      src={checkOutPhotoUrl}
+                      alt="Check-out selfie"
+                      style={{
+                        marginTop: "8px",
+                        width: "100%",
+                        maxHeight: "220px",
+                        objectFit: "cover",
+                        borderRadius: "10px",
+                        border: "1px solid #e3e9e6",
+                      }}
+                    />
+                  ) : (
+                    <strong>
+                      {attendance.checkOutPhotoPath ? "Loading photo..." : "-"}
+                    </strong>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
         <div className="modal-footer">
           <button type="button" className="primary-button" onClick={onClose}>

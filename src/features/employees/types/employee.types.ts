@@ -50,6 +50,8 @@ export interface Employee {
   joinDate: string | null;
 
   status: EmployeeStatus;
+  registeredDeviceId?: string | null;
+  deviceBoundAt?: string | null;
 
   createdAt: string;
   updatedAt: string;

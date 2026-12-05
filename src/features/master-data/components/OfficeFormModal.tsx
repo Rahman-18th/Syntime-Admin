@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { X } from "lucide-react";
+import { Crosshair, X } from "lucide-react";
 
 import type { Company, Office, OfficePayload } from "../types/master-data.types";
 import { useSystemConfig } from "../../settings/context/useSystemConfig";
@@ -38,6 +38,33 @@ export default function OfficeFormModal({
     office?.allowedRadiusMeters?.toString() ??
       (systemConfig.default_attendance_radius || "150")
   );
+
+  const [isLocating, setIsLocating] = useState(false);
+
+  const [locationError, setLocationError] = useState<string | null>(null);
+
+  function handleUseCurrentLocation() {
+    if (!navigator.geolocation) {
+      setLocationError("Browser geolocation is not supported.");
+      return;
+    }
+
+    setLocationError(null);
+    setIsLocating(true);
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLatitude(position.coords.latitude.toFixed(7));
+        setLongitude(position.coords.longitude.toFixed(7));
+        setIsLocating(false);
+      },
+      (error) => {
+        setLocationError(error.message || "Unable to retrieve current location.");
+        setIsLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -124,8 +151,10 @@ export default function OfficeFormModal({
               <input
                 type="number"
                 step="any"
+                placeholder="e.g. -6.2088"
                 value={latitude}
                 onChange={(event) => setLatitude(event.target.value)}
+                required
               />
             </label>
 
@@ -135,10 +164,30 @@ export default function OfficeFormModal({
               <input
                 type="number"
                 step="any"
+                placeholder="e.g. 106.8456"
                 value={longitude}
                 onChange={(event) => setLongitude(event.target.value)}
+                required
               />
             </label>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={handleUseCurrentLocation}
+              disabled={isLocating}
+            >
+              <Crosshair size={15} />
+              <span>{isLocating ? "Getting location..." : "Use Current Location"}</span>
+            </button>
+
+            {locationError && (
+              <div className="error-banner" style={{ width: "100%" }}>
+                <span>{locationError}</span>
+              </div>
+            )}
           </div>
 
           <label className="form-field">

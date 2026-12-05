@@ -1,4 +1,12 @@
-import { KeyRound, Pencil, Power, PowerOff, RefreshCw, UserPlus } from "lucide-react";
+import {
+  KeyRound,
+  Pencil,
+  Power,
+  PowerOff,
+  RefreshCw,
+  Smartphone,
+  UserPlus,
+} from "lucide-react";
 
 import type { Employee } from "../types/employee.types";
 
@@ -18,6 +26,8 @@ interface EmployeeTableProps {
   onResetPassword: (employee: Employee) => void;
 
   onToggleAccountStatus: (employee: Employee) => void;
+
+  onResetDevice: (employee: Employee) => void;
 }
 
 export default function EmployeeTable({
@@ -29,6 +39,7 @@ export default function EmployeeTable({
   onCreateAccount,
   onResetPassword,
   onToggleAccountStatus,
+  onResetDevice,
 }: EmployeeTableProps) {
   if (items.length === 0) {
     return (
@@ -153,6 +164,17 @@ export default function EmployeeTable({
                           </button>
                         </>
                       ))}
+
+                    {canUpdate && item.registeredDeviceId && (
+                      <button
+                        type="button"
+                        className="table-action-button"
+                        onClick={() => onResetDevice(item)}
+                        title="Reset registered device"
+                      >
+                        <Smartphone size={16} />
+                      </button>
+                    )}
 
                     {canUpdate && (
                       <button

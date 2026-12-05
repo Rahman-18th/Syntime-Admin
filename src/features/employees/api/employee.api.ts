@@ -104,3 +104,11 @@ export async function updateEmployeeAccountStatus(
 
   return response.data.data;
 }
+
+export async function resetEmployeeDevice(employeeId: string) {
+  const response = await api.patch<EmployeeResponse>(
+    `/employees/${employeeId}/reset-device`
+  );
+
+  return response.data.data;
+}

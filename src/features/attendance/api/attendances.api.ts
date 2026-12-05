@@ -47,3 +47,14 @@ export async function getAttendancesPaginated(
     meta,
   };
 }
+
+export async function fetchAttendancePhotoBlob(
+  attendanceId: string,
+  type: "check-in" | "check-out"
+): Promise<Blob> {
+  const response = await api.get<Blob>(`/attendances/${attendanceId}/photo/${type}`, {
+    responseType: "blob",
+  });
+
+  return response.data;
+}

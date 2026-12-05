@@ -6,6 +6,7 @@ import {
   createEmployee,
   createEmployeeAccount,
   getEmployeesPaginated,
+  resetEmployeeDevice,
   resetEmployeePassword,
   updateEmployee,
   updateEmployeeAccountStatus,
@@ -360,6 +361,37 @@ export default function EmployeePage() {
     }
   }
 
+  async function handleResetDevice(employee: Employee) {
+    const confirmed = await confirm({
+      title: "Reset registered device",
+      message: `Clear the bound mobile device for ${employee.firstName}? The employee will be able to bind a new device on their next clock-in.`,
+      confirmText: "Reset Device",
+      tone: "danger",
+    });
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      await resetEmployeeDevice(employee.id);
+
+      await loadEmployees();
+
+      showToast({
+        type: "success",
+        title: "Device reset",
+        message: `Registered device for ${employee.firstName} has been cleared.`,
+      });
+    } catch (err) {
+      showToast({
+        type: "error",
+        title: "Device reset failed",
+        message: getErrorMessage(err, "Failed to reset registered device."),
+      });
+    }
+  }
+
   const totalCount =
     pagination.summary?.totalEmployees ?? (pagination.total || items.length);
 
@@ -500,6 +532,7 @@ export default function EmployeePage() {
               onCreateAccount={handleCreateAccount}
               onResetPassword={handleResetPassword}
               onToggleAccountStatus={handleToggleAccountStatus}
+              onResetDevice={handleResetDevice}
             />
           )}
 

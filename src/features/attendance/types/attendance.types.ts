@@ -2,6 +2,7 @@ export type AttendanceStatus = "present" | "late" | string;
 
 export interface AttendanceEmployee {
   id: string;
+  companyId?: string;
   employeeNumber: string;
   firstName: string;
   lastName: string | null;
@@ -53,6 +54,11 @@ export interface Attendance {
 
   checkInDistanceMeters: string | null;
   checkOutDistanceMeters: string | null;
+
+  checkInPhotoPath?: string | null;
+  checkOutPhotoPath?: string | null;
+  isMocked?: boolean;
+  deviceId?: string | null;
 
   status: AttendanceStatus;
 
